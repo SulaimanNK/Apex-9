@@ -30,6 +30,19 @@ export default async (req, context) => {
   if (!prompt || prompt.length > 6000) return json({ error: "bad_prompt" }, 400);
 
   const db = await getDb();
+
+  // Shared answer cache: a ruling made once is reused for everyone, at no cost.
+  const qid = String((body && body.qid) || "").slice(0, 40);
+  const ans = String((body && body.ans) || "").slice(0, 60);
+  const cacheKey = qid && ans && /^[a-z0-9_]+$/i.test(qid) ? `jc/${qid}/${hash(ans, 20)}` : null;
+  if (cacheKey) {
+    try {
+      const hit = await db.get(cacheKey);
+      const fresh = hit && hit.result && (hit.result.valid || Date.now() - (hit.t || 0) < 14 * 86400e3);
+      if (fresh) return json({ result: hit.result, cached: true });
+    } catch {}
+  }
+
   const ip = hash(clientIp(req, context), 12);
   const perHour = parseInt(process.env.JUDGE_PER_IP_HOUR || "150", 10);
   const perDay = parseInt(process.env.JUDGE_PER_DAY || "6000", 10);
@@ -57,6 +70,10 @@ export default async (req, context) => {
     const text = (data.content || []).map((c) => c.text || "").join("");
     const result = extractJson(text);
     if (result == null) return json({ error: "unparseable" }, 502);
+    if (cacheKey && result && typeof result.valid === "boolean") {
+      const tier = Math.max(1, Math.min(5, parseInt(result.tier, 10) || 1));
+      try { await db.setJSON(cacheKey, { t: Date.now(), result: { valid: result.valid, tier, note: String(result.note || "").slice(0, 200) } }); } catch {}
+    }
     return json({ result });
   } catch {
     return json({ error: "upstream_fail" }, 502);

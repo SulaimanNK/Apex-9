@@ -1440,8 +1440,8 @@ function setJudgeChip(){
   $('judgeChip').textContent=sampleFn?'Judge: live':'Judge: offline (curated lists only)';
   $('foot').textContent=sampleFn?'Answers outside the curated lists are judged live by Claude against the prompt rubric. Rulings can be wrong, so treat them as the coach\'s call.':'The live judge is unavailable here, so only answers on the curated lists can score. Anything else reads Incorrect.';
 }
-sampleFn={json:async function(prompt){
-  var r=await fetch('/api/judge',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({prompt:prompt})});
+sampleFn={json:async function(prompt,opts){
+  var r=await fetch('/api/judge',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({prompt:prompt,qid:(opts&&opts.qid)||undefined,ans:(opts&&opts.ans)||undefined})});
   if(r.status===429){var e=new Error('rate');e.code='rate_limited';throw e;}
   if(r.status===503||r.status===404){var e2=new Error('off');e2.code='not_granted';throw e2;}
   if(!r.ok){var ej='';try{var jb=await r.json();ej=(jb.error||'')+(jb.detail?': '+jb.detail:'');}catch(x){}throw new Error('judge '+r.status+(ej?' '+ej:''));}
@@ -1494,7 +1494,7 @@ async function grade(q,raw){
   if(fz)return {valid:true,tier:fz,note:'Spelling was a bit off, but we know who you mean.',src:'local'};
   if(!sampleFn)return {valid:false,tier:1,src:'offline'};
   try{
-    var j=await sampleFn.json(judgePrompt(q,raw),{modelTier:'default',cache:false});
+    var j=await sampleFn.json(judgePrompt(q,raw),{modelTier:'default',cache:false,qid:q.id,ans:n});
     var valid=!!(j&&j.valid);
     var tier=valid?Math.max(1,Math.min(5,parseInt(j.tier,10)||2)):1;
     return {valid:valid,tier:tier,note:String((j&&j.note)||'').slice(0,200)||'Judged valid.',src:'judge'};
