@@ -72,7 +72,7 @@ export default async (req, context) => {
     if (result == null) return json({ error: "unparseable" }, 502);
     if (cacheKey && result && typeof result.valid === "boolean") {
       const tier = Math.max(1, Math.min(5, parseInt(result.tier, 10) || 1));
-      try { await db.setJSON(cacheKey, { t: Date.now(), result: { valid: result.valid, tier, note: String(result.note || "").slice(0, 200) } }); } catch {}
+      try { await db.setJSON(cacheKey, { t: Date.now(), qid, ans, result: { valid: result.valid, tier, note: String(result.note || "").slice(0, 200) } }); } catch {}
     }
     return json({ result });
   } catch {
