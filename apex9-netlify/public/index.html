@@ -1444,7 +1444,7 @@ sampleFn={json:async function(prompt){
   var r=await fetch('/api/judge',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({prompt:prompt})});
   if(r.status===429){var e=new Error('rate');e.code='rate_limited';throw e;}
   if(r.status===503||r.status===404){var e2=new Error('off');e2.code='not_granted';throw e2;}
-  if(!r.ok){var ej='';try{ej=(await r.json()).error||'';}catch(x){}throw new Error('judge '+r.status+(ej?' '+ej:''));}
+  if(!r.ok){var ej='';try{var jb=await r.json();ej=(jb.error||'')+(jb.detail?': '+jb.detail:'');}catch(x){}throw new Error('judge '+r.status+(ej?' '+ej:''));}
   var d=await r.json();return d.result;
 }};
 fetch('/api/health').then(function(r){return r.json();}).then(function(h){if(!h||!h.judge){sampleFn=null;}setJudgeChip();}).catch(function(){sampleFn=null;setJudgeChip();});

@@ -44,12 +44,15 @@ export default async (req, context) => {
       body: JSON.stringify({
         model: process.env.ANTHROPIC_MODEL || "claude-haiku-5-5",
         max_tokens: 700,
-        temperature: 0,
         system: SYSTEM,
         messages: [{ role: "user", content: prompt }],
       }),
     });
-    if (!r.ok) return json({ error: "upstream_" + r.status }, 502);
+    if (!r.ok) {
+      let detail = "";
+      try { const eb = await r.json(); detail = String((eb && eb.error && eb.error.message) || "").slice(0, 160); } catch {}
+      return json({ error: "upstream_" + r.status, detail }, 502);
+    }
     const data = await r.json();
     const text = (data.content || []).map((c) => c.text || "").join("");
     const result = extractJson(text);
