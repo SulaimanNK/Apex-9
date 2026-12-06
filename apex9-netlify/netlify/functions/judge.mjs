@@ -1,3 +1,4 @@
+// judge: uses ANTHROPIC_API_KEY from Netlify env (redeployed after key added)
 // POST /api/judge  { prompt }  ->  { result }   (calls Anthropic with YOUR key, stored in Netlify env vars)
 import { getDb, hash, json, clientIp, bump } from "./_lib.mjs";
 
