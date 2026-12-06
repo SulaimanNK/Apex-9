@@ -35,6 +35,13 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;pa
 .btn:disabled{opacity:.4;cursor:default}
 .btn:focus-visible,input:focus-visible{outline:2px solid var(--t3);outline-offset:2px}
 .hide{display:none!important}
+.ov{position:fixed;inset:0;background:rgba(3,6,10,.78);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px}
+.ovbox{max-width:520px;width:100%;max-height:90vh;overflow:auto}
+.ovbox h3{margin:0 0 4px;font-size:22px}
+.tchips{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 4px}
+.tchip{border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--tx);padding:9px 14px;border-radius:999px;font-size:14px;font-weight:600;cursor:pointer;transition:transform .12s,border-color .12s,background .12s}
+.tchip:hover{transform:translateY(-1px);border-color:var(--acc);background:rgba(198,255,61,.08)}
+.tchip.mix{border-color:rgba(198,255,61,.5);color:var(--acc)}
 .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
 </style>
 <div class="wrap">
@@ -242,6 +249,15 @@ td.n{text-align:right;white-space:nowrap}
 </section>
 
 <p class="sub" style="margin-top:22px;text-align:center" id="foot"></p>
+</div>
+
+<div class="ov hide" id="topicOv" role="dialog" aria-modal="true" aria-label="Pick a bonus topic">
+  <div class="ovbox card">
+    <h3>Pick your bonus topic</h3>
+    <p class="sub">Unranked. Six questions from the topic you choose.</p>
+    <div class="tchips" id="topicChips"></div>
+    <div class="row"><button class="btn alt" id="topicCancel" type="button">Cancel</button></div>
+  </div>
 </div>
 
 <script>
@@ -746,6 +762,447 @@ var COOLDOWN=6*60*60*1000;
 var lbDb=null,lbUser=null,myId=null,lbRows=[],lbTab='today',lbUnsub=null,lbState='connecting',lbSnapSeen=false;
 var renderTok=0;
 
+/* ---------- EASY WARM-UPS (very generic, always 2 per daily slate) ---------- */
+function ER(what){return 'WARM-UP PROMPT, deliberately easy and generic. Valid: any real '+what+'. Many answers are valid, so be generous with spelling, nicknames and short forms. RARITY: chalk = the first answer almost everyone says. Common = other well-known answers. Uncommon = less famous but real. Rare = obscure but verifiably real. If it is not real or does not fit, mark it invalid.';}
+function E(id,sport,text,what,c,b,g,r){return {id:id,sport:sport,text:text,rubric:ER(what),c:L(c),b:L(b),g:L(g),r:L(r),deep:true,broad:false,cat:'easy'};}
+var EASY=[
+E('e_nba','Basketball','Name an NBA team.','NBA team (current franchise name, city or nickname)',
+ 'lakers,los angeles lakers,la lakers',
+ 'celtics,boston celtics,bulls,chicago bulls,warriors,golden state warriors,knicks,new york knicks,heat,miami heat,spurs,san antonio spurs,nets,brooklyn nets,clippers,la clippers,mavericks,mavs,dallas mavericks,suns,phoenix suns,bucks,milwaukee bucks,raptors,toronto raptors,sixers,76ers,philadelphia 76ers,rockets,houston rockets,thunder,oklahoma city thunder,nuggets,denver nuggets,cavaliers,cavs,cleveland cavaliers,pistons,detroit pistons,hawks,atlanta hawks',
+ 'jazz,utah jazz,kings,sacramento kings,pacers,indiana pacers,hornets,charlotte hornets,magic,orlando magic,grizzlies,memphis grizzlies,pelicans,new orleans pelicans,timberwolves,wolves,minnesota timberwolves,trail blazers,blazers,portland trail blazers,wizards,washington wizards',
+ ''),
+E('e_nfl','American football','Name an NFL team.','NFL team (franchise name, city or nickname)',
+ 'cowboys,dallas cowboys,patriots,new england patriots',
+ 'chiefs,kansas city chiefs,packers,green bay packers,steelers,pittsburgh steelers,49ers,niners,san francisco 49ers,eagles,philadelphia eagles,giants,new york giants,bears,chicago bears,raiders,las vegas raiders,broncos,denver broncos,dolphins,miami dolphins,jets,new york jets,bills,buffalo bills,ravens,baltimore ravens,seahawks,seattle seahawks,rams,los angeles rams,chargers,los angeles chargers,saints,new orleans saints,vikings,minnesota vikings,lions,detroit lions',
+ 'titans,tennessee titans,texans,houston texans,colts,indianapolis colts,jaguars,jacksonville jaguars,jags,bengals,cincinnati bengals,browns,cleveland browns,panthers,carolina panthers,falcons,atlanta falcons,buccaneers,bucs,tampa bay buccaneers,cardinals,arizona cardinals,commanders,washington commanders',
+ 'redskins,washington redskins,oilers,houston oilers,washington football team'),
+E('e_mlb','Baseball','Name an MLB team.','MLB team (franchise name, city or nickname)',
+ 'yankees,new york yankees',
+ 'red sox,boston red sox,dodgers,los angeles dodgers,cubs,chicago cubs,mets,new york mets,giants,san francisco giants,cardinals,st louis cardinals,braves,atlanta braves,astros,houston astros,phillies,philadelphia phillies,padres,san diego padres,blue jays,toronto blue jays',
+ 'mariners,seattle mariners,rangers,texas rangers,royals,kansas city royals,tigers,detroit tigers,twins,minnesota twins,white sox,chicago white sox,orioles,baltimore orioles,guardians,cleveland guardians,rays,tampa bay rays,brewers,milwaukee brewers,reds,cincinnati reds,pirates,pittsburgh pirates,angels,los angeles angels,athletics,as,oakland athletics,nationals,washington nationals,marlins,miami marlins,rockies,colorado rockies,diamondbacks,dbacks,arizona diamondbacks',
+ 'indians,cleveland indians,expos,montreal expos,devil rays,florida marlins,anaheim angels'),
+E('e_nhl','Ice hockey','Name an NHL team.','NHL team (franchise name, city or nickname)',
+ 'maple leafs,leafs,toronto maple leafs,canadiens,habs,montreal canadiens',
+ 'bruins,boston bruins,rangers,new york rangers,penguins,pittsburgh penguins,blackhawks,chicago blackhawks,red wings,detroit red wings,oilers,edmonton oilers,flames,calgary flames,canucks,vancouver canucks,avalanche,colorado avalanche,lightning,tampa bay lightning,golden knights,vegas golden knights,capitals,washington capitals,flyers,philadelphia flyers',
+ 'senators,ottawa senators,jets,winnipeg jets,kraken,seattle kraken,wild,minnesota wild,blues,st louis blues,stars,dallas stars,islanders,new york islanders,devils,new jersey devils,sabres,buffalo sabres,hurricanes,carolina hurricanes,panthers,florida panthers,kings,los angeles kings,ducks,anaheim ducks,sharks,san jose sharks,predators,preds,nashville predators,blue jackets,columbus blue jackets,utah hockey club,utah mammoth,mammoth',
+ 'whalers,hartford whalers,nordiques,quebec nordiques,coyotes,arizona coyotes,atlanta thrashers,thrashers,north stars,minnesota north stars,seals,california golden seals'),
+E('e_wc','Football (soccer)','Name a country that has won the FIFA World Cup (men).','country that has won the men FIFA World Cup (Brazil, Germany, Italy, Argentina, France, Uruguay, England, Spain)',
+ 'brazil',
+ 'germany,argentina,france,italy,england,spain',
+ 'uruguay,west germany',
+ ''),
+E('e_wint','Olympics','Name a sport at the Winter Olympics.','sport or discipline that is or has been contested at the Winter Olympics',
+ 'skiing,ice hockey,hockey,figure skating,skating',
+ 'snowboarding,curling,bobsled,bobsleigh,luge,speed skating,ski jumping,biathlon,alpine skiing,downhill,slalom,cross country skiing',
+ 'skeleton,freestyle skiing,nordic combined,short track,moguls,aerials,ski cross,snowboard cross,slopestyle,halfpipe,ice dance,ice dancing,big air,giant slalom,super g',
+ 'military patrol,skijoring,ski ballet,demonstration curling,bandy'),
+E('e_cri','Cricket','Name a country that plays international cricket.','country that plays international cricket (Test, ODI or T20I)',
+ 'india,england,australia',
+ 'pakistan,south africa,new zealand,sri lanka,west indies,bangladesh',
+ 'afghanistan,zimbabwe,ireland,netherlands,scotland,usa,united states,canada,uae,united arab emirates,nepal,oman,namibia',
+ 'kenya,uganda,papua new guinea,hong kong,singapore,jersey,guernsey,denmark,italy,germany,bermuda,tanzania,nigeria,malaysia,thailand,japan,kuwait,qatar,saudi arabia,bahrain,botswana,zambia,malawi,rwanda,sierra leone,ghana,mozambique,cayman islands,argentina,brazil,chile,peru,mexico'),
+E('e_rug','Rugby union','Name a country that has won the Rugby World Cup.','country that has won the Rugby World Cup (New Zealand, South Africa, Australia, England)',
+ 'new zealand,all blacks,south africa,springboks',
+ 'australia,wallabies,england',
+ 'nz,sa,aus',
+ ''),
+E('e_nbapos','Basketball','Name a position in basketball.','basketball position or role',
+ 'point guard,center,guard',
+ 'shooting guard,small forward,power forward,forward,pg,sg,sf,pf',
+ 'combo guard,sixth man,wing,swingman,point forward,stretch four,big man,playmaker',
+ 'stretch five,point center,glue guy,rim protector,microwave scorer,enforcer'),
+E('e_nflpos','American football','Name a position in American football.','American football position or role',
+ 'quarterback,qb',
+ 'running back,wide receiver,receiver,linebacker,tight end,cornerback,safety,kicker,punter,defensive end,offensive lineman,center,guard,tackle,halfback,tailback',
+ 'fullback,nose tackle,long snapper,kick returner,punt returner,defensive tackle,offensive tackle,middle linebacker,outside linebacker,free safety,strong safety,slot receiver,edge rusher,place kicker',
+ 'nickelback,gunner,jammer,h back,wingback,flanker,split end,rusher,pass rusher'),
+E('e_mlbpos','Baseball','Name a position in baseball.','baseball position or role',
+ 'pitcher,catcher',
+ 'shortstop,first base,second base,third base,outfielder,left field,center field,right field,infielder,first baseman,second baseman,third baseman,left fielder,center fielder,right fielder',
+ 'designated hitter,dh,closer,reliever,utility,relief pitcher,starter,starting pitcher,pinch hitter,pinch runner,bullpen',
+ 'long man,setup man,swingman,rover,short fielder,bullpen catcher,utility man,utility infielder'),
+E('e_scpos','Football (soccer)','Name a position in football (soccer).','football (soccer) position or role',
+ 'goalkeeper,striker,goalie',
+ 'defender,midfielder,winger,forward,centre back,center back,fullback,full back,left back,right back,wing back',
+ 'sweeper,libero,attacking midfielder,defensive midfielder,holding midfielder,center forward,centre forward,number 10,playmaker,second striker,target man',
+ 'false nine,regista,trequartista,mezzala,inverted winger,box to box,anchor man,stopper,inside forward,deep lying playmaker,poacher,advanced playmaker,wide midfielder'),
+E('e_hockpos','Ice hockey','Name a position in ice hockey.','ice hockey position or role',
+ 'goalie,goaltender,center,centre',
+ 'winger,defenseman,defenceman,left wing,right wing,forward,defender,goalkeeper,netminder,wing',
+ 'enforcer,sniper,power forward,playmaker,rearguard,puck moving defenseman,agitator',
+ 'rover,point,cover point,sweeper,rush defenseman'),
+E('e_racket','Racket sports','Name a sport played with a racket.','sport played with a racket or racquet',
+ 'tennis',
+ 'badminton,squash,racquetball,padel,table tennis,ping pong',
+ 'real tennis,racquets,rackets,platform tennis,pickleball,speedminton,crossminton,padel tennis',
+ 'jai alai,pelota,fives,eton fives,rugby fives,pickle ball,soft tennis,tchoukball,racketlon,speed badminton'),
+E('e_ice','Winter sports','Name a sport played on ice.','sport or event played on ice',
+ 'hockey,ice hockey,figure skating',
+ 'curling,speed skating,bobsled,bobsleigh,luge,skeleton,short track,ice dance,ice dancing,skating',
+ 'bandy,ringette,broomball,sled hockey,para ice hockey,ice sledge hockey,ice racing,ice cross,downhill skating,ice speedway',
+ 'ice climbing,ice stock,eisstock,ice yachting,ice sailing,rink bandy'),
+E('e_water','Water sports','Name a sport played in or on water.','sport played in or on water',
+ 'swimming',
+ 'water polo,diving,surfing,rowing,sailing,kayaking,canoeing,artistic swimming,synchronized swimming,water skiing,wakeboarding,windsurfing,kitesurfing,paddleboarding,bodyboarding',
+ 'underwater hockey,dragon boat,canoe polo,rafting,whitewater rafting,jet skiing,jet ski,open water swimming,marathon swimming,free diving,freediving,snorkeling,stand up paddleboarding,paddle boarding,cliff diving,high diving,rowing sculling,outrigger',
+ 'underwater rugby,aquathlon,underwater football,finswimming,sync swimming,water basketball,kayak polo,sailing dinghy,coasteering,bodysurfing'),
+E('e_net','Court sports','Name a sport played with a net.','sport played with a net (over or through it, or into it)',
+ 'volleyball,tennis,basketball',
+ 'badminton,soccer,football,table tennis,ping pong,hockey,handball,lacrosse,water polo,pickleball,beach volleyball,ice hockey,netball,field hockey,padel',
+ 'futsal,sepak takraw,footvolley,korfball,teqball,fistball,beach tennis,speed badminton,tchoukball',
+ 'newcomb ball,faustball,sitting volleyball,bossaball,kin ball'),
+E('e_team','Team sports','Name a team sport.','team sport',
+ 'soccer,football,basketball',
+ 'baseball,hockey,volleyball,rugby,cricket,handball,softball,water polo,lacrosse,netball,field hockey,ice hockey,american football,rugby union,rugby league',
+ 'ultimate frisbee,ultimate,korfball,sepak takraw,kabaddi,hurling,gaelic football,polo,bandy,curling,dodgeball,kickball,roller derby,quidditch,australian football,aussie rules,camogie,rounders,beach volleyball,futsal',
+ 'shinty,tchoukball,fistball,pesapallo,bossaball,cycle ball,dragon boat,underwater rugby,canoe polo,wheelchair rugby,goalball,kin ball'),
+E('e_indiv','Individual sports','Name an individual sport.','individual sport (one athlete competing on their own)',
+ 'tennis,golf,boxing,swimming',
+ 'running,gymnastics,cycling,wrestling,judo,archery,fencing,skiing,diving,skating,figure skating,weightlifting,karate,taekwondo,athletics,track,marathon,sprinting,snowboarding,surfing,skateboarding,bowling,darts,snooker,chess,rock climbing,climbing,triathlon,shooting,rowing',
+ 'sumo,high jump,long jump,pole vault,javelin,discus,shot put,hammer throw,decathlon,heptathlon,luge,skeleton,biathlon,bmx,mountain biking,motocross,speed skating,ski jumping,slalom,kickboxing,muay thai,mma,table tennis,badminton,squash,billiards,pool,cross country,orienteering,bodybuilding,powerlifting,strongman,parkour,breakdancing',
+ 'sepak takraw,kendo,kyudo,iaido,aikido,capoeira,sambo,pankration,hapkido,cliff diving,speed climbing,bouldering,sport climbing,ultramarathon,race walking,steeplechase,cyclocross,trials,slackline,freediving'),
+E('e_court','Court sports','Name a sport played on a court.','sport played on a court',
+ 'basketball,tennis',
+ 'volleyball,badminton,squash,handball,racquetball,pickleball,netball,futsal,padel,beach volleyball',
+ 'korfball,paddle tennis,platform tennis,fives,jai alai,pelota,dodgeball,wheelchair basketball,sepak takraw,teqball,beach tennis,goalball,tchoukball',
+ 'real tennis,rackets,eton fives,rugby fives,basque pelota,cesta punta,frontenis,newcomb ball'),
+E('e_field','Field sports','Name a sport played on a field.','sport played on a field or pitch',
+ 'soccer,football,baseball',
+ 'rugby,cricket,lacrosse,field hockey,softball,ultimate,ultimate frisbee,gaelic football,hurling,australian football,aussie rules,american football,rugby union,rugby league,hockey',
+ 'polo,korfball,shinty,camogie,kabaddi,rounders,kickball,flag football,touch football,ultimate frisbee,tag rugby,hammer throw,javelin,discus',
+ 'bandy,pesapallo,hornussen,buzkashi,cycle polo,international rules,gaelic handball,sepak takraw,bat and trap,stoolball,trap ball,tug of war'),
+E('e_marts','Combat sports','Name a martial art or combat sport.','martial art or combat sport',
+ 'karate,judo,taekwondo,boxing,kung fu',
+ 'jiu jitsu,brazilian jiu jitsu,bjj,muay thai,kickboxing,wrestling,aikido,mma,krav maga,sambo,sumo,fencing,kendo,tai chi,hapkido,jeet kune do,wing chun,savate,capoeira',
+ 'kali,eskrima,arnis,silat,pencak silat,kyudo,iaido,naginata,shaolin,systema,glima,bartitsu,sanda,sanshou,lethwei,vale tudo,pankration,full contact karate,kyokushin,goju ryu,shotokan,ninjutsu,bokator,kalaripayattu,gatka,lucha libre,catch wrestling,greco roman,freestyle wrestling,submission grappling,grappling,tae kwon do',
+ ''),
+E('e_gslam','Tennis','Name a Grand Slam tennis tournament.','Grand Slam tennis tournament (Australian Open, French Open / Roland Garros, Wimbledon, US Open)',
+ 'wimbledon',
+ 'us open,french open,australian open,roland garros,usopen,the open',
+ 'flushing meadows,melbourne park,the championships,all england club',
+ ''),
+E('e_major','Golf','Name a golf major championship.','golf major championship (the Masters, PGA Championship, US Open, The Open Championship; for women the Chevron, US Womens Open, Womens PGA, Evian, Womens Open)',
+ 'masters,the masters,augusta',
+ 'us open,pga championship,pga,open championship,british open,the open,evian championship,evian,womens pga,us womens open,womens british open,womens open,chevron championship,chevron,kraft nabisco,ana inspiration,dinah shore',
+ 'du maurier classic,nabisco dinah shore,lpga championship,titleholders championship,western open,western amateur',
+ ''),
+E('e_nba_city','Basketball','Name a city that has an NBA team.','city or metro that has an NBA team',
+ 'new york,los angeles,chicago,boston',
+ 'miami,dallas,houston,phoenix,san francisco,san antonio,denver,atlanta,philadelphia,toronto,washington,detroit,cleveland,minneapolis,milwaukee,portland,sacramento,orlando,charlotte,indianapolis,memphis,new orleans,oklahoma city,salt lake city,brooklyn',
+ 'okc,la,nyc,philly',
+ ''),
+E('e_namerica','North American sports','Name a major professional sports league in North America.','professional sports league in North America',
+ 'nfl,nba',
+ 'mlb,nhl,mls,wnba,cfl,nwsl,ufc',
+ 'ahl,nll,pll,xfl,ufl,usfl,aaf,mlr,cpl,usl,pwhl,nasl,echl,pgl,major league rugby,professional lacrosse league',
+ 'aba,wfl,nbl,wha,abl,all american girls professional baseball league,world hockey association,afl,arena football,arena football league'),
+E('e_hosts','Olympics','Name a country that has hosted the Olympic Games (Summer or Winter).','country that has hosted a Summer or Winter Olympic Games',
+ 'usa,united states,uk,united kingdom,great britain,britain,france,china,japan,canada,germany',
+ 'greece,australia,brazil,russia,soviet union,ussr,italy,south korea,korea,spain,mexico,norway,sweden,switzerland,austria',
+ 'finland,netherlands,belgium,yugoslavia,west germany',
+ ''),
+E('e_swim','Olympics','Name a swimming stroke.','competitive or recreational swimming stroke',
+ 'freestyle',
+ 'backstroke,breaststroke,butterfly,front crawl,crawl,individual medley,medley,im',
+ 'sidestroke,doggy paddle,dog paddle,elementary backstroke,breast stroke,back stroke,trudgen,fly',
+ 'trudgeon,butterfly breaststroke,dolphin kick,human torpedo,flutter kick,scissor kick,overarm,overarm sidestroke'),
+E('e_gym','Olympics','Name a gymnastics apparatus or event.','gymnastics apparatus or event (men, women or rhythmic)',
+ 'floor,vault,balance beam,beam',
+ 'uneven bars,rings,still rings,pommel horse,parallel bars,high bar,horizontal bar,floor exercise,bars,asymmetric bars',
+ 'trampoline,rhythmic,ribbon,hoop,ball,clubs,rope,artistic,all around,tumbling,aerobic,acrobatic,mushroom',
+ 'power tumbling,double mini,double mini trampoline,rope climbing,club swinging,indian clubs,sidehorse,side horse,teamgym'),
+E('e_trk','Olympics','Name an Olympic track or road running event.','Olympic track or road running event',
+ '100m,100 metres,marathon,sprint',
+ '200m,400m,800m,1500m,5000m,10000m,110m hurdles,400m hurdles,100m hurdles,steeplechase,relay,4x100,4x400,mile,hurdles,200 metres,400 metres,800 metres,1500 metres,half marathon',
+ '3000m steeplechase,20km walk,50km walk,race walk,race walking,4x100m relay,4x400m relay,mixed relay,marathon relay,10 km,5000 metres,10000 metres',
+ '3000m,2000m steeplechase,4 mile team race,cross country team,5 mile'),
+E('e_mmaweight','Combat sports','Name a boxing or UFC weight class.','boxing or UFC weight class',
+ 'heavyweight,lightweight,welterweight,middleweight',
+ 'featherweight,bantamweight,flyweight,light heavyweight,cruiserweight,super middleweight,light welterweight,super welterweight,junior welterweight,super lightweight,super featherweight,super bantamweight,super flyweight,strawweight',
+ 'minimumweight,light flyweight,junior middleweight,junior lightweight,junior featherweight,junior bantamweight,junior flyweight,bridgerweight,atomweight,paperweight,catchweight,openweight',
+ 'light fly,minimum weight,mini flyweight,super heavyweight')
+];
+BANK=BANK.concat(EASY);
+
+/* ---------- EXTRA OPEN-POOL QUESTIONS BY TOPIC (feeds bonus topic slates and the daily mix) ---------- */
+function M(id,sport,text,what,c,b,g,r,person){return {id:id,sport:sport,text:text,rubric:person?BR(what):BR2(what),c:L(c),b:L(b),g:L(g),r:L(r),deep:true,broad:true};}
+var MORE=[
+/* ---- TENNIS ---- */
+M('m_tn3','Tennis','Name a famous tennis court, arena or venue.','famous tennis court, arena or venue',
+ 'centre court,wimbledon,arthur ashe stadium,arthur ashe',
+ 'roland garros,rod laver arena,court philippe chatrier,philippe chatrier,louis armstrong stadium,margaret court arena,flushing meadows,melbourne park,queens club,indian wells,indian wells tennis garden,foro italico,monte carlo country club,caja magica',
+ 'suzanne lenglen,court suzanne lenglen,no 1 court,court one,court 18,henman hill,murray mound,aorangi terrace,hisense arena,melbourne arena,court simonne mathieu,rothenbaum,gerry weber stadion,devonshire park',
+ 'forest hills,west side tennis club,longwood cricket club,beckenham,kooyong,palais omnisports bercy,bercy,accor arena,pala alpitour,palau sant jordi,stadthalle,edgbaston priory,hurlingham,hampton court'),
+M('m_tn4','Tennis','Name a country that has won the Davis Cup.','country that has won the Davis Cup',
+ 'usa,united states',
+ 'australia,spain,france,great britain,britain,uk,sweden,germany,italy',
+ 'russia,croatia,serbia,czech republic,czechia,argentina,switzerland,canada,west germany,soviet union',
+ 'south africa,australasia,british isles,czechoslovakia'),
+M('m_tn5','Tennis','Name a tennis racket or equipment brand.','tennis racket, string, shoe or ball brand',
+ 'wilson,babolat,head',
+ 'prince,yonex,dunlop,tecnifibre,volkl,slazenger,adidas,nike,asics,fila,lacoste,penn,k swiss,lotto',
+ 'pro kennex,donnay,gamma,pacific,spalding,rossignol,snauwaert,kneissl,fischer,slazenger,solinco,luxilon,kirschbaum,ashaway,wilson blade,diadem,black knight,sergio tacchini,ellesse,tacchini,diadora,mizuno,onitsuka,new balance,hydrogen,on running,uniqlo',
+ 'kneissl,snauwaert,ektelon,bancroft,maxply,dunlop maxply,fischer,ellesse,dunlop slazenger'),
+M('m_tn6','Tennis','Name a tennis player who has been ranked world number one.','tennis player (men or women) who has held the official world number one ranking',
+ 'roger federer,federer,novak djokovic,djokovic,rafael nadal,nadal,serena williams,serena,steffi graf,graf',
+ 'andy murray,murray,pete sampras,sampras,andre agassi,agassi,bjorn borg,borg,john mcenroe,mcenroe,jimmy connors,connors,ivan lendl,lendl,boris becker,becker,stefan edberg,edberg,jim courier,courier,carlos alcaraz,alcaraz,jannik sinner,sinner,daniil medvedev,medvedev,martina navratilova,navratilova,chris evert,evert,martina hingis,hingis,venus williams,venus,maria sharapova,sharapova,naomi osaka,osaka,iga swiatek,swiatek,aryna sabalenka,sabalenka,ash barty,barty,simona halep,halep,angelique kerber,kerber,caroline wozniacki,wozniacki,garbine muguruza,muguruza,victoria azarenka,azarenka,kim clijsters,clijsters,justine henin,henin,lindsay davenport,davenport,monica seles,seles,jennifer capriati,capriati',
+ 'lleyton hewitt,hewitt,marat safin,safin,gustavo kuerten,kuerten,carlos moya,moya,juan carlos ferrero,ferrero,andy roddick,roddick,yevgeny kafelnikov,kafelnikov,patrick rafter,rafter,amelie mauresmo,mauresmo,arantxa sanchez vicario,sanchez vicario,jelena jankovic,jankovic,ana ivanovic,ivanovic,dinara safina,safina,karolina pliskova,pliskova,tracy austin,austin,margaret court,court',
+ 'marcelo rios,rios,thomas muster,muster,john newcombe,newcombe,ilie nastase,nastase,evonne goolagong,goolagong,billie jean king',
+ true),
+M('m_tn7','Tennis','Name a professional tennis tournament that is not a Grand Slam.','professional tennis tournament or team event that is not a Grand Slam',
+ 'indian wells,miami open,monte carlo,madrid open,atp finals',
+ 'italian open,rome,canadian open,rogers cup,national bank open,cincinnati,shanghai masters,paris masters,wta finals,laver cup,davis cup,united cup,billie jean king cup,hopman cup,queens club,queens,halle,eastbourne,dubai,doha,barcelona open,hamburg open,stuttgart open,rotterdam,basel,vienna,washington open,newport,los cabos,acapulco,delray beach,san diego',
+ 'sony ericsson open,key biscayne,lipton championships,ericsson open,super 9,tennis masters cup,masters cup,grand slam cup,wct finals,world team cup,hopman,fed cup,kooyong classic,nottingham open,birmingham classic,berlin,dallas,memphis,san jose,sydney international,brisbane international,adelaide international,auckland classic,mubadala,abu dhabi',
+ 'world championship tennis,wct,lipton,newport casino,bastad,gstaad,kitzbuhel,umag,marrakech,estoril,houston,atlanta,winston salem,metz,antwerp,st petersburg,moscow kremlin cup,kremlin cup,stockholm open,beijing open,china open,tokyo,pan pacific open,korea open,seoul,bogota,quito,rio open,buenos aires,cordoba,santiago,sao paulo'),
+/* ---- GOLF ---- */
+M('m_gf2','Golf','Name a woman golfer.','woman professional golfer (LPGA or LET, any era)',
+ 'annika sorenstam,sorenstam,lydia ko,nelly korda,korda,michelle wie,wie',
+ 'lorena ochoa,ochoa,inbee park,park,lexi thompson,thompson,brooke henderson,henderson,paula creamer,creamer,se ri pak,pak,nancy lopez,lopez,karrie webb,webb,laura davies,davies,juli inkster,inkster,babe zaharias,zaharias,patty berg,berg,mickey wright,wright,kathy whitworth,whitworth',
+ 'betsy king,king,beth daniel,daniel,pat bradley,bradley,amy alcott,alcott,jin young ko,ko,ariya jutanugarn,jutanugarn,stacy lewis,lewis,cristie kerr,kerr,suzann pettersen,pettersen,charley hull,hull,georgia hall,yuka saso,saso,minjee lee,lee,danielle kang,kang,angela stanford,stanford,morgan pressel,pressel,natalie gulbis,gulbis,anna nordqvist,nordqvist,catriona matthew,matthew,liselotte neumann,neumann,dottie pepper,pepper,meg mallon,mallon,hollis stacy,stacy,jan stephenson,stephenson,patty sheehan,sheehan,donna caponi,caponi,sandra palmer,sandra haynie,haynie,carol mann,mann,judy rankin,rankin,jo ann carner,carner',
+ 'louise suggs,suggs,joyce wethered,wethered,glenna collett vare,collett vare,marlene hagge,hagge,betty jameson,jameson,peggy kirk bell,kirk bell,opal hill,virginia van wie,van wie,maureen garrett,garrett,babe didrikson,didrikson,cecil leitch,leitch,enid wilson,wilson,diana fishwick,fishwick,pam barton,barton,hinako shibuno,shibuno,ruoning yin,yin,lilia vu,vu,rose zhang,zhang,lottie woad,woad,celine boutier,boutier,nasa hataoka,hataoka,atthaya thitikul,thitikul,patty tavatanakit,tavatanakit,ayaka furue,furue,jennifer kupcho,kupcho,megan khang,khang,lauren coughlin,coughlin',
+ true),
+M('m_gf3','Golf','Name a famous golf course.','famous golf course anywhere in the world',
+ 'augusta national,st andrews,pebble beach',
+ 'pinehurst,pinehurst no 2,torrey pines,bethpage black,bethpage,oakmont,shinnecock hills,shinnecock,winged foot,whistling straits,kiawah island,kiawah,carnoustie,royal birkdale,birkdale,royal troon,troon,turnberry,royal lytham,lytham,royal liverpool,hoylake,sawgrass,tpc sawgrass,riviera,merion,baltusrol,medinah,valhalla,oak hill,olympic club,congressional,pine valley,cypress point',
+ 'royal st georges,sandwich,royal portrush,portrush,ballybunion,lahinch,royal county down,royal melbourne,kingston heath,muirfield village,east lake,quail hollow,harbour town,bay hill,doral,spyglass hill,chambers bay,erin hills,hazeltine,southern hills,bellerive,oakland hills,inverness,cherry hills,olympia fields,the country club,brookline,sunningdale,wentworth,valderrama,k club,celtic manor,gleneagles,le golf national,castle stuart,royal dornoch,dornoch,prestwick,musselburgh,shoal creek,crooked stick,hirono,kasumigaseki',
+ 'machrihanish,cruden bay,royal cinque ports,royal st davids,harlech,seminole,oak tree,sand hills,bandon dunes,bandon,sebonack,national golf links,maidstone,friars head,streamsong,mammoth dunes,shadow creek,tpc scottsdale,royal adelaide,royal sydney,new south wales,barnbougle dunes,cape kidnappers,kauri cliffs,tara iti'),
+M('m_gf4','Golf','Name a type of golf club.','type of golf club (the implement)',
+ 'driver,putter',
+ 'wedge,iron,hybrid,fairway wood,3 wood,5 wood,sand wedge,pitching wedge,lob wedge,gap wedge,7 iron,9 iron,5 iron,wood',
+ 'mashie,niblick,brassie,spoon,cleek,jigger,utility iron,rescue club,chipper,blade,cavity back,mashie niblick,driving iron,long iron,short iron,mid iron,approach wedge,attack wedge',
+ 'baffy,spade mashie,mashie iron,stymie,lofter,rut iron,track iron,brassie niblick,sammy,cleek iron,driving cleek,putting cleek,wry neck,belly putter,broomstick putter,long putter,2 iron,1 iron,4 wood,7 wood,9 wood'),
+M('m_gf5','Golf','Name a golf tournament.','professional golf tournament (men or women)',
+ 'masters,the masters,us open,the open,pga championship,ryder cup',
+ 'british open,open championship,players championship,the players,solheim cup,presidents cup,tour championship,bmw championship,memorial,memorial tournament,arnold palmer invitational,bay hill,genesis invitational,farmers insurance open,phoenix open,canadian open,rbc canadian open,travelers championship,evian championship,womens pga,us womens open,womens british open,chevron championship',
+ 'wells fargo championship,quail hollow championship,rocket classic,john deere classic,honda classic,byron nelson,colonial,charles schwab challenge,valero texas open,houston open,sentry,tournament of champions,sony open,cognizant classic,wyndham championship,western open,zozo championship,world golf championships,wgc,dell match play,match play,hero world challenge,walker cup,curtis cup,quicken loans national,pebble beach pro am,bing crosby,crosby clambake,kemper open,doral,cadillac championship,los angeles open,riviera open',
+ 'greater greensboro,sedgefield,hartford open,westchester classic,buick open,buick invitational,milwaukee open,anheuser busch classic,tucson open,bob hope classic,bob hope,desert classic,danny thomas memphis classic,st jude classic,greater milwaukee open,canadian pga,pga grand slam of golf,skins game,shell houston open,tradition,senior pga,us senior open,senior open,champions tour'),
+M('m_gf6','Golf','Name a famous golf course architect.','golf course architect',
+ 'pete dye,dye,alister mackenzie,mackenzie,jack nicklaus,nicklaus',
+ 'donald ross,ross,tom fazio,fazio,robert trent jones,trent jones,aw tillinghast,tillinghast,old tom morris,harry colt,colt,tom doak,doak,gil hanse,hanse,bill coore,coore,ben crenshaw,crenshaw,rees jones,arnold palmer,palmer,greg norman,norman,tom weiskopf,weiskopf',
+ 'seth raynor,raynor,charles blair macdonald,macdonald,cb macdonald,george crump,crump,willie park,park,james braid,braid,herbert fowler,fowler,john low,pat ruddy,ruddy,david mclay kidd,kidd,mike devries,devries,perry maxwell,maxwell,william flynn,flynn,devereux emmet,emmet,charles alison,alison,tom simpson,simpson,max behr,behr,george thomas,thomas,wayne morrison,morrison,dick wilson,wilson,desmond muirhead,muirhead,jim engh,engh,kyle phillips,phillips,jack fleming,fleming,martin hawtree,hawtree,donald steel,steel,robert muir graves,graves,michael hurdzan,hurdzan,tom lehman,lehman,pete dye,dye,p b dye',
+ '',
+ true),
+/* ---- ICE HOCKEY ---- */
+M('m_hk2','Ice hockey','Name an NHL goaltender (any era).','NHL goaltender (any era)',
+ 'patrick roy,roy,martin brodeur,brodeur,dominik hasek,hasek,carey price,price',
+ 'ken dryden,dryden,terry sawchuk,sawchuk,jacques plante,plante,glenn hall,hall,tony esposito,esposito,grant fuhr,fuhr,ed belfour,belfour,curtis joseph,joseph,mike richter,richter,henrik lundqvist,lundqvist,marc andre fleury,fleury,jonathan quick,quick,andrei vasilevskiy,vasilevskiy,igor shesterkin,shesterkin,connor hellebuyck,hellebuyck,sergei bobrovsky,bobrovsky,tuukka rask,rask,pekka rinne,rinne,roberto luongo,luongo,cam ward,ward,tim thomas,thomas,ryan miller,miller,jose theodore,theodore,olaf kolzig,kolzig,mike vernon,vernon',
+ 'billy smith,smith,bernie parent,parent,gerry cheevers,cheevers,rogie vachon,vachon,ron hextall,hextall,felix potvin,potvin,andy moog,moog,kirk mclean,mclean,tom barrasso,barrasso,john vanbiesbrouck,vanbiesbrouck,chris osgood,osgood,nikolai khabibulin,khabibulin,evgeni nabokov,nabokov,miikka kiprusoff,kiprusoff,marty turco,turco,dwayne roloson,roloson,jean sebastien giguere,giguere,tomas vokoun,vokoun,steve mason,mason,corey crawford,crawford,braden holtby,holtby,matt murray,murray,frederik andersen,andersen,jacob markstrom,markstrom,linus ullmark,ullmark,juuse saros,saros,jake oettinger,oettinger,ilya sorokin,sorokin,thatcher demko,demko,jeremy swayman,swayman,stuart skinner,skinner,adin hill,hill,sergei bobrovsky,robin lehner,lehner,semyon varlamov,varlamov,james reimer,reimer,cory schneider,schneider,antti niemi,niemi,brian elliott,elliott,jonas hiller,hiller',
+ 'harry lumley,lumley,turk broda,broda,george hainsworth,hainsworth,bill durnan,durnan,johnny bower,bower,gump worsley,worsley,lorne chabot,chabot,charlie gardiner,gardiner,frank brimsek,brimsek,tiny thompson,glenn resch,resch,pete peeters,peeters,mike liut,liut,don beaupre,beaupre,pelle lindbergh,lindbergh,reggie lemelin,lemelin,rick wamsley,wamsley,greg millen,millen,dan bouchard,bouchard,mike palmateer,palmateer,gilles meloche,meloche,gary smith,smith,bunny larocque,larocque,ron tugnutt,tugnutt,guy hebert,hebert,sean burke,burke,jocelyn thibault,thibault,jeff hackett,hackett,bill ranford,ranford,daren puppa,puppa,jim carey,carey,tommy salo,salo,manny fernandez,fernandez,patrick lalime,lalime',
+ true),
+M('m_hk3','Ice hockey','Name an NHL franchise that has won the Stanley Cup.','NHL franchise that has won the Stanley Cup',
+ 'montreal canadiens,canadiens,habs',
+ 'toronto maple leafs,maple leafs,leafs,detroit red wings,red wings,boston bruins,bruins,edmonton oilers,oilers,chicago blackhawks,blackhawks,pittsburgh penguins,penguins,new york islanders,islanders,new york rangers,rangers,colorado avalanche,avalanche,tampa bay lightning,lightning',
+ 'new jersey devils,devils,dallas stars,stars,los angeles kings,kings,carolina hurricanes,hurricanes,anaheim ducks,ducks,washington capitals,capitals,philadelphia flyers,flyers,calgary flames,flames,st louis blues,blues,vegas golden knights,golden knights,florida panthers,panthers',
+ 'montreal maroons,maroons,victoria cougars,cougars,seattle metropolitans,metropolitans,montreal wanderers,wanderers,kenora thistles,thistles,quebec bulldogs,bulldogs,toronto st pats,st pats,toronto arenas,arenas,original senators',
+ ''),
+M('m_hk4','Ice hockey','Name a country that has won Olympic gold in hockey (men or women).','country that has won Olympic gold in ice hockey (men or women)',
+ 'canada',
+ 'usa,united states,soviet union,ussr,russia,sweden',
+ 'czech republic,czechoslovakia,great britain,finland,unified team,olympic athletes from russia,oar,roc,russian olympic committee',
+ ''),
+M('m_hk5','Ice hockey','Name an NHL trophy or award.','NHL trophy or award',
+ 'stanley cup,hart trophy,hart,vezina trophy,vezina',
+ 'art ross,art ross trophy,conn smythe,conn smythe trophy,norris trophy,norris,calder trophy,calder,selke trophy,selke,lady byng,ted lindsay award,ted lindsay,presidents trophy,rocket richard trophy,maurice richard trophy,jack adams award,jack adams',
+ 'king clancy,king clancy memorial trophy,bill masterton,masterton,mark messier leadership award,james norris,william m jennings,jennings,lester b pearson,pearson,lester patrick,lester patrick trophy,clarence campbell bowl,campbell bowl,prince of wales trophy,prince of wales,frank j selke,frank selke,adams award,bud light plus minus,plus minus award,ted lindsay,foundation award',
+ 'hart memorial,lady byng memorial,mike richter award,mike richter,jennings trophy,roger crozier saving grace award,crozier,jim gregory award,jim gregory,lester b pearson award,william jennings,james norris memorial'),
+M('m_hk6','Ice hockey','Name an Original Six NHL team.','NHL Original Six team (Boston, Chicago, Detroit, Montreal, New York Rangers, Toronto)',
+ 'montreal canadiens,canadiens,toronto maple leafs,maple leafs,leafs,boston bruins,bruins',
+ 'new york rangers,rangers,chicago blackhawks,blackhawks,detroit red wings,red wings',
+ 'habs,black hawks,hawks,wings,montreal,toronto,boston,chicago,detroit,new york',
+ ''),
+M('m_hk7','Ice hockey','Name an ice hockey league outside the NHL.','ice hockey league outside the NHL (professional, junior or college; any country)',
+ 'khl,shl,ahl',
+ 'liiga,national league,del,extraliga,ohl,whl,qmjhl,chl,echl,pwhl,sm liiga,swiss national league,czech extraliga',
+ 'slovak extraliga,ice hockey league,win2day ice hockey league,alps hockey league,get ligaen,metal ligaen,ligue magnus,elitserien,hockeyallsvenskan,allsvenskan,nla,nl a,del2,jhl,mhl,vhl,asia league,asia league ice hockey,al,ihl,ushl,hockey east,big ten,ecac,nchc,aht',
+ 'wha,world hockey association,wha2,superliga,russian super league,ebel,austrian hockey league,swiss nla,british elite league,elite ice hockey league,eihl,nihl,ligue nationale,lnah,sphl,fphl,ccm,uhl,cphl,whl,central hockey league,chl2,pcha,wcha,nha,national hockey association,pacific coast hockey association,western canada hockey league'),
+M('m_hk8','Ice hockey','Name a player from the 1980 US Olympic hockey team (Miracle on Ice).','player on the 1980 United States Olympic hockey team (Miracle on Ice)',
+ 'mike eruzione,eruzione,jim craig,craig',
+ 'mark johnson,johnson,neal broten,broten,ken morrow,morrow,dave christian,christian,mike ramsey,ramsey,mark pavelich,pavelich',
+ 'buzz schneider,schneider,rob mcclanahan,mcclanahan,john harrington,harrington,steve christoff,christoff,bill baker,baker,jack ocallahan,ocallahan,dave silk,silk,phil verchota,verchota,bob suter,suter',
+ 'eric strobel,strobel,mark wells,wells,steve janaszak,janaszak',
+ true),
+/* ---- MOTORSPORT ---- */
+M('m_mt2','Motorsport','Name a Formula 1 circuit or Grand Prix venue.','Formula 1 circuit or Grand Prix venue',
+ 'monaco,silverstone,monza',
+ 'spa,spa francorchamps,suzuka,interlagos,singapore,marina bay,melbourne,albert park,bahrain,sakhir,abu dhabi,yas marina,baku,jeddah,miami,las vegas,austin,cota,circuit of the americas,imola,barcelona,catalunya,red bull ring,spielberg,zandvoort,hungaroring,budapest,montreal,gilles villeneuve,shanghai,mexico city,hermanos rodriguez,lusail,qatar,losail',
+ 'nurburgring,hockenheim,magny cours,paul ricard,istanbul park,sepang,yeongam,fuji,sochi,valencia,indianapolis,long beach,watkins glen,kyalami,estoril,jerez,adelaide,brands hatch,donington,zolder,jarama,anderstorp,mugello,portimao,algarve',
+ 'aintree,reims,pescara,avus,bremgarten,pedralbes,montjuic,clermont ferrand,rouen,charade,dijon,nivelles,mosport,mont tremblant,east london,prince george,buenos aires,phoenix,detroit,dallas,las vegas caesars palace,caesars palace,casablanca,zeltweg,osterreichring,monsanto,boavista'),
+M('m_mt3','Motorsport','Name a NASCAR driver (any era).','NASCAR driver (any era)',
+ 'dale earnhardt,earnhardt,jeff gordon,gordon,richard petty,petty,jimmie johnson',
+ 'dale earnhardt jr,junior,kyle busch,busch,kevin harvick,harvick,tony stewart,stewart,denny hamlin,hamlin,joey logano,logano,martin truex,truex,chase elliott,elliott,kyle larson,larson,bill elliott,darrell waltrip,waltrip,david pearson,pearson,cale yarborough,yarborough,bobby allison,allison,rusty wallace,wallace,mark martin,martin,matt kenseth,kenseth,brad keselowski,keselowski,ryan blaney,blaney,william byron,byron,ross chastain,chastain,christopher bell,bell,danica patrick,patrick',
+ 'fireball roberts,roberts,junior johnson,lee petty,buck baker,herb thomas,ned jarrett,jarrett,benny parsons,parsons,terry labonte,labonte,bobby labonte,dale jarrett,ricky rudd,rudd,geoffrey bodine,bodine,alan kulwicki,kulwicki,davey allison,neil bonnett,bonnett,harry gant,gant,sterling marlin,marlin,bobby isaac,isaac,buddy baker,baker,kurt busch,carl edwards,edwards,greg biffle,biffle,clint bowyer,bowyer,jamie mcmurray,mcmurray,ryan newman,newman,kasey kahne,kahne,tyler reddick,reddick,austin cindric,cindric,erik jones,jones',
+ 'tim flock,flock,curtis turner,turner,joe weatherly,weatherly,jim paschal,paschal,marvin panch,panch,fred lorenzen,lorenzen,glen wood,wood,leroy yarbrough,yarbrough,donnie allison,allison,dick trickle,trickle,hut stricklin,stricklin,ken schrader,schrader,jimmy spencer,spencer,joe nemechek,nemechek,ward burton,burton,jeff burton,rusty',
+ true),
+M('m_mt4','Motorsport','Name an Indianapolis 500 winner.','Indianapolis 500 winner',
+ 'helio castroneves,castroneves,al unser,unser,aj foyt,foyt,mario andretti,andretti',
+ 'bobby unser,rick mears,mears,emerson fittipaldi,fittipaldi,juan pablo montoya,montoya,arie luyendyk,luyendyk,gil de ferran,de ferran,buddy rice,rice,sam hornish,hornish,scott dixon,dixon,dario franchitti,franchitti,tony kanaan,kanaan,dan wheldon,wheldon,takuma sato,sato,ryan hunter reay,hunter reay,alexander rossi,rossi,will power,power,simon pagenaud,pagenaud,josef newgarden,newgarden,marcus ericsson,ericsson,al unser jr',
+ 'johnny rutherford,rutherford,gordon johncock,johncock,danny sullivan,sullivan,bobby rahal,rahal,eddie cheever,cheever,jacques villeneuve,villeneuve,kenny brack,brack,buddy lazier,lazier,jim clark,clark,graham hill,hill,parnelli jones,jones,mark donohue,donohue,roger ward,ward,rodger ward,troy ruttman,ruttman',
+ 'ray harroun,harroun,jimmy murphy,louis meyer,meyer,wilbur shaw,shaw,mauri rose,rose,bill vukovich,vukovich,jules goux,goux,dario resta,resta,gaston chevrolet,chevrolet,tommy milton,milton,pete depaolo,depaolo,joe dawson,dawson,howdy wilcox,wilcox,fred frame,frame,billy arnold,arnold,kelly petillo,petillo,floyd roberts,roberts,mays,lee wallard,wallard,bob sweikert,sweikert,pat flaherty,flaherty,sam hanks,hanks,jimmy bryan,bryan',
+ true),
+M('m_mt6','Motorsport','Name a MotoGP or Grand Prix motorcycle racer.','MotoGP or Grand Prix motorcycle racer',
+ 'valentino rossi,rossi,marc marquez,marquez,giacomo agostini,agostini',
+ 'casey stoner,stoner,jorge lorenzo,lorenzo,dani pedrosa,pedrosa,mick doohan,doohan,wayne rainey,rainey,kevin schwantz,schwantz,freddie spencer,spencer,kenny roberts,roberts,eddie lawson,lawson,wayne gardner,gardner,nicky hayden,hayden,francesco bagnaia,bagnaia,pecco,fabio quartararo,quartararo,jorge martin,martin,joan mir,mir,andrea dovizioso,dovizioso,maverick vinales,vinales,jack miller,miller,brad binder,binder,enea bastianini,bastianini,johann zarco,zarco,alex rins,rins,pol espargaro,espargaro,aleix espargaro',
+ 'barry sheene,sheene,mike hailwood,hailwood,phil read,read,john surtees,surtees,carlo ubbiali,ubbiali,geoff duke,duke,loris capirossi,capirossi,max biaggi,biaggi,sete gibernau,gibernau,colin edwards,edwards,ben spies,spies,randy mamola,mamola,alex criville,criville,luca cadalora,cadalora,carlos checa,checa,marco melandri,melandri,toni elias,elias,marco simoncelli,simoncelli,andrea iannone,iannone,cal crutchlow,crutchlow,danilo petrucci,petrucci,franco morbidelli,morbidelli,luca marini,marini,fabio di giannantonio,di giannantonio,marco bezzecchi,bezzecchi,raul fernandez,augusto fernandez,pedro acosta,acosta',
+ 'tarquinio provini,provini,fergus anderson,anderson,umberto masetti,masetti,libero liberati,liberati,bruno ruffo,ruffo,leslie graham,graham,les graham,harold daniell,daniell,eric oliver,oliver,ralf waldmann,waldmann,dieter braun,braun,angel nieto,nieto,kork ballington,ballington,anton mang,mang,eugenio lazzarini,lazzarini,jorge martinez aspar,aspar,jan thiel,thiel,fausto gresini,gresini',
+ true),
+M('m_mt7','Motorsport','Name a motorsport series or championship.','motorsport series, championship or race',
+ 'formula 1,f1,nascar,motogp,indycar',
+ 'formula e,wec,world rally championship,wrc,dakar,dakar rally,le mans,le mans 24 hours,imsa,dtm,formula 2,f2,formula 3,f3,supercars,v8 supercars,world superbike,wsbk,extreme e,indy 500,daytona 500,monaco grand prix,isle of man tt',
+ 'british touring car championship,btcc,super gt,gt world challenge,nitro rallycross,world rallycross,rallycross,pikes peak,speedway,drag racing,nhra,tcr,supercross,motocross,trials,karting,moto3,moto2,formula 4,indy lights,formula renault,formula ford,carrera cup,porsche supercup,gt3,gt4,lmp2,elms,asian le mans,rally,red bull air race,world endurance championship,v8 utes,super formula,formula nippon,champ car,cart,usac,arca,xfinity series,truck series,trans am,world touring car cup,wtcr,wtcc,etcc,w series,f1 academy',
+ 'gp2,gp3,a1 grand prix,formula 3000,formula atlantic,sports car championship,world sportscar championship,can am,interserie,group c,group b,eurocup,formula v,formula vee,midget,sprint car,world of outlaws,knoxville nationals,chili bowl,brickyard 400,coca cola 600,southern 500,sebring 12 hours,rolex 24,spa 24 hours,nurburgring 24 hours,bathurst 1000,bathurst,macau grand prix,british grand prix'),
+/* ---- CRICKET ---- */
+M('m_cr2','Cricket','Name a famous cricket ground.','famous cricket ground or stadium',
+ 'lords,lords cricket ground,mcg,melbourne cricket ground,eden gardens',
+ 'the oval,oval,old trafford,headingley,edgbaston,trent bridge,sydney cricket ground,scg,the gabba,gabba,waca,adelaide oval,wankhede,chepauk,chinnaswamy,feroz shah kotla,kotla,narendra modi stadium,motera,newlands,wanderers,centurion,supersport park,sabina park,kensington oval,queens park oval,galle,premadasa,gaddafi stadium,national stadium karachi,sharjah,dubai international stadium,basin reserve,eden park,hagley oval,seddon park',
+ 'rose bowl,ageas bowl,riverside,chester le street,sophia gardens,bellerive oval,manuka oval,kingsmead,st georges park,boland park,bourda,arnos vale,providence stadium,antigua recreation ground,sinhalese sports club,p sara oval,mohali,pca stadium,green park,holkar stadium,vizag,jsca ranchi,dharamsala,hpca stadium,perth stadium,optus stadium,marvel stadium,docklands,manuka,cazaly,cazaly stadium,carrara,metricon',
+ 'hove,county ground,cheltenham,scarborough,arundel,fenners,parks,the parks,hambledon,broadhalfpenny down,eden park outer oval,carisbrook,lancaster park,basin,mclean park,pukekura park,bay oval,bay oval tauranga,saxton oval,hagley,victoria park,queenstown events centre,sheikh zayed stadium,zayed cricket stadium,tolerance oval,kinrara oval,r premadasa,pallekele,dambulla,hambantota,mahinda rajapaksa,chittagong,mirpur,sher e bangla,shere bangla,sylhet,khulna,bogra'),
+M('m_cr3','Cricket','Name an IPL franchise.','Indian Premier League franchise (current or former)',
+ 'mumbai indians,mi,chennai super kings,csk,royal challengers bangalore,rcb,royal challengers bengaluru',
+ 'kolkata knight riders,kkr,rajasthan royals,rr,delhi capitals,delhi daredevils,dc,sunrisers hyderabad,srh,punjab kings,kings xi punjab,pbks,kxip,lucknow super giants,lsg,gujarat titans,gt',
+ 'deccan chargers,pune warriors,pune warriors india,kochi tuskers kerala,kochi tuskers,rising pune supergiants,rising pune supergiant,gujarat lions',
+ 'rps'),
+M('m_cr5','Cricket','Name a captain who has won the Cricket World Cup (men ODI).','captain who has won the men ODI Cricket World Cup',
+ 'ms dhoni,dhoni,ricky ponting,ponting,imran khan,imran',
+ 'clive lloyd,lloyd,kapil dev,kapil,allan border,border,arjuna ranatunga,ranatunga,steve waugh,waugh,michael clarke,clarke,eoin morgan,morgan,pat cummins,cummins',
+ '',
+ '',
+ true),
+M('m_cr6','Cricket','Name a T20 cricket league outside the IPL.','T20 cricket league outside the IPL (men or women)',
+ 'big bash,bbl,psl,pakistan super league',
+ 'the hundred,cpl,caribbean premier league,sa20,ilt20,bpl,bangladesh premier league,lpl,lanka premier league,mlc,major league cricket,t20 blast,vitality blast,wbbl,wpl',
+ 'global t20 canada,super smash,msl,mzansi super league,abu dhabi t10,t10 league,t10,wcpl,womens premier league,womens big bash,kia super league,womens cricket super league,womens super league',
+ 'nepal premier league,npl,afghanistan premier league,apl,shpageeza,maharaja trophy,tnpl,tamil nadu premier league,kpl,karnataka premier league,uttar pradesh premier league,upt20,delhi premier league,dpl'),
+/* ---- BASEBALL ---- */
+M('m_bs1','Baseball','Name a pitcher in the MLB Hall of Fame.','pitcher inducted into the Baseball Hall of Fame',
+ 'nolan ryan,ryan,sandy koufax,koufax,greg maddux,maddux,randy johnson,pedro martinez,pedro,bob gibson,gibson',
+ 'tom seaver,seaver,steve carlton,carlton,mariano rivera,rivera,cy young,walter johnson,christy mathewson,mathewson,whitey ford,ford,jim palmer,palmer,bob feller,feller,warren spahn,spahn,juan marichal,marichal,fergie jenkins,jenkins,don drysdale,drysdale,john smoltz,smoltz,tom glavine,glavine,roy halladay,halladay,trevor hoffman,hoffman,lefty grove,grove,satchel paige,paige,dennis eckersley,eckersley,goose gossage,gossage,bruce sutter,sutter,rollie fingers,fingers,catfish hunter,hunter,phil niekro,niekro,gaylord perry,perry',
+ 'hoyt wilhelm,wilhelm,red ruffing,ruffing,burleigh grimes,grimes,ted lyons,lyons,carl hubbell,hubbell,dazzy vance,vance,rube waddell,waddell,eddie plank,plank,mordecai brown,three finger brown,brown,joe mcginnity,mcginnity,addie joss,joss,jack chesbro,chesbro,amos rusie,rusie,kid nichols,nichols,john clarkson,clarkson,hoss radbourn,radbourn,tim keefe,keefe,mickey welch,welch,pud galvin,galvin,early wynn,wynn,robin roberts,roberts,hal newhouser,newhouser,bob lemon,lemon,jim bunning,bunning,don sutton,sutton,bert blyleven,blyleven,jack morris,morris,lee smith,smith,billy wagner,wagner,roy halladay',
+ 'vic willis,willis,jesse haines,haines,herb pennock,pennock,waite hoyt,hoyt,stan coveleski,coveleski,red faber,faber,ed walsh,walsh,eppa rixey,rixey,lefty gomez,gomez,dizzy dean,dean,rube marquard,marquard,chief bender,bender,candy cummings,cummings,clark griffith,griffith,pete alexander,grover alexander,alexander',
+ true),
+M('m_bs2','Baseball','Name an MLB ballpark (current or historic).','MLB ballpark (current or historic)',
+ 'yankee stadium,fenway park,wrigley field,dodger stadium',
+ 'busch stadium,camden yards,oriole park,citi field,shea stadium,petco park,oracle park,pnc park,coors field,minute maid park,tropicana field,kauffman stadium,at t park,comerica park,great american ball park,truist park,citizens bank park,globe life field,rogers centre,skydome,t mobile park,safeco field,angel stadium,target field,american family field,miller park,ebbets field,polo grounds,forbes field,comiskey park,tiger stadium,candlestick park,three rivers stadium,astrodome,veterans stadium,kingdome,olympic stadium',
+ 'crosley field,sportsmans park,shibe park,griffith stadium,league park,braves field,cleveland stadium,municipal stadium,metropolitan stadium,jarry park,seals stadium,colt stadium,riverfront stadium,memorial stadium,fulton county stadium,county stadium,sbc park,pac bell park,enron field,jacobs field,progressive field,bank one ballpark,chase field,turner field,busch stadium ii,old yankee stadium,old comiskey,guaranteed rate field,us cellular field,rate field,sutter health park,las vegas ballpark',
+ 'huntington avenue grounds,baker bowl,washington park,west side grounds,bennett park,robison field,palace of the fans,hilltop park,national park,exposition park,polo grounds iv,league park cleveland,cooper stadium,wrigley,cheney stadium,sick stadium,lane field,hartford ballpark,sportsman park,navin field,briggs stadium,griffith,griffith stadium dc,rfk stadium,olympic stadium montreal,estadio hiram bithorn,hiram bithorn,tokyo dome,london stadium,estadio de beisbol monterrey,sydney cricket ground'),
+M('m_bs3','Baseball','Name an MLB franchise that has won the World Series.','MLB franchise that has won the World Series',
+ 'yankees,new york yankees',
+ 'cardinals,red sox,dodgers,giants,athletics,as,reds,pirates,tigers,braves,cubs,mets,phillies,astros,blue jays',
+ 'orioles,twins,royals,marlins,white sox,diamondbacks,dbacks,angels,guardians,indians,rangers,nationals',
+ 'brooklyn dodgers,boston braves,milwaukee braves,new york giants,philadelphia athletics,kansas city athletics,washington senators,florida marlins,anaheim angels,california angels,boston americans,oakland athletics,cleveland indians'),
+M('m_bs4','Baseball','Name an MLB manager (any era).','MLB manager (any era)',
+ 'tony la russa,la russa,joe torre,torre,casey stengel,stengel,connie mack,mack,john mcgraw,mcgraw',
+ 'sparky anderson,anderson,earl weaver,weaver,tommy lasorda,lasorda,bobby cox,cox,joe mccarthy,mccarthy,walter alston,alston,dusty baker,baker,terry francona,francona,bruce bochy,bochy,joe maddon,maddon,jim leyland,leyland,billy martin,martin,leo durocher,durocher,whitey herzog,herzog',
+ 'dick williams,williams,gene mauch,mauch,charlie grimm,grimm,miller huggins,huggins,frank chance,chance,ned hanlon,hanlon,bill terry,terry,lou piniella,piniella,buck showalter,showalter,mike scioscia,scioscia,jim fregosi,fregosi,davey johnson,johnson,aj hinch,hinch,dave roberts,roberts,alex cora,cora,brian snitker,snitker,dave martinez,martinez,aaron boone,boone,bob melvin,melvin,craig counsell,counsell,rocco baldelli,baldelli,kevin cash,cash,mike matheny,matheny,ron gardenhire,gardenhire,tony pena,pena,ozzie guillen,guillen,jim tracy,tracy,felipe alou,alou,larry dierker,dierker,art howe,howe',
+ 'fred clarke,clarke,harry wright,wright,cap anson,anson,bill carrigan,carrigan,wilbert robinson,robinson,jimmy dykes,dykes,bill dickey,dickey,hughie jennings,jennings,pants rowland,rowland,bucky harris,harris,joe cronin,cronin,mickey cochrane,cochrane,gabby hartnett,hartnett,frankie frisch,frisch,rogers hornsby,hornsby,tris speaker,speaker,ty cobb,cobb,lou boudreau,boudreau,eddie dyer,dyer,burt shotton,shotton,al lopez,lopez,fred haney,haney,paul richards,richards,danny murtaugh,murtaugh,ralph houk,houk,yogi berra,berra,gil hodges,hodges',
+ true),
+M('m_bs5','Baseball','Name a Negro Leagues player.','Negro Leagues player',
+ 'jackie robinson,robinson,satchel paige,paige,josh gibson,gibson',
+ 'buck leonard,leonard,cool papa bell,bell,oscar charleston,charleston,larry doby,doby,monte irvin,irvin,roy campanella,campanella,ernie banks,banks,willie mays,mays,hank aaron,aaron,buck oneil,oneil',
+ 'martin dihigo,dihigo,judy johnson,johnson,pop lloyd,lloyd,turkey stearnes,stearnes,ray dandridge,dandridge,willie wells,wells,mule suttles,suttles,rube foster,foster,bullet rogan,rogan,biz mackey,mackey,double duty radcliffe,radcliffe,smokey joe williams,williams,don newcombe,newcombe,minnie minoso,minoso,sam jethroe,jethroe,bill foster,willie foster,sol white,white,ben taylor,taylor,hilton smith,smith,leon day,day,andy cooper,cooper,cristobal torriente,torriente,jose mendez,mendez,louis santop,santop',
+ 'jud wilson,wilson,george scales,scales,oliver marcell,marcell,ted strong,strong,dick lundy,lundy,spots poles,poles,sammy t hughes,hughes,newt allen,allen,bill monroe,monroe,frank grant,grant,bud fowler,fowler,moses fleetwood walker,fleetwood walker,walker,weldy walker,john henry lloyd,pete hill,hill,grant johnson,home run johnson,dave malarcher,malarcher,cum posey,posey,candy jim taylor,jimmie lyons,lyons,jelly gardner,gardner',
+ true),
+M('m_bs6','Baseball','Name a baseball broadcaster or announcer.','baseball broadcaster or announcer',
+ 'vin scully,scully,harry caray,caray,bob uecker,uecker,joe buck,buck',
+ 'jack buck,mel allen,allen,red barber,barber,phil rizzuto,rizzuto,ernie harwell,harwell,jon miller,miller,john sterling,sterling,michael kay,kay,jack brickhouse,brickhouse,ken harrelson,hawk harrelson,harrelson,dave niehaus,niehaus,bob costas,costas,tim mccarver,mccarver,joe morgan,morgan,jim kaat,kaat,buck martinez,martinez,pat hughes,hughes,ron santo,santo,bob prince,prince,lindsey nelson,nelson,curt gowdy,gowdy,russ hodges,hodges,byrum saam,saam,harry kalas,kalas,richie ashburn,ashburn,dave o brien,obrien,gary cohen,cohen,ron darling,darling,keith hernandez,hernandez,al michaels,michaels,jon sciambi,sciambi,karl ravech,ravech,dan shulman,shulman,jessica mendoza,mendoza,john smoltz,smoltz,harold reynolds,reynolds,gary thorne,thorne,duane kuiper,kuiper,mike krukow,krukow,jerry remy,remy,don orsillo,orsillo,dave campbell,campbell,steve stone,stone,rick sutcliffe,sutcliffe,len kasper,kasper,jim deshaies,deshaies,bob brenly,brenly,thom brennaman,brennaman,marty brennaman,jim hughson,hughson,dan shulman,pat tabler,tabler,dan dickerson,dickerson,jason benetti,benetti,hawk',
+ '',
+ '',
+ true),
+/* ---- BASKETBALL ---- */
+M('m_bk1','Basketball','Name an NBA Finals MVP.','NBA Finals MVP',
+ 'michael jordan,jordan,lebron james,lebron,kobe bryant,kobe,tim duncan,duncan',
+ 'magic johnson,magic,shaquille oneal,shaq,kevin durant,durant,stephen curry,steph curry,curry,kawhi leonard,kawhi,giannis,antetokounmpo,hakeem olajuwon,olajuwon,larry bird,bird,kareem,abdul jabbar,wilt chamberlain,wilt,chamberlain',
+ 'isiah thomas,thomas,joe dumars,dumars,chauncey billups,billups,dwyane wade,wade,tony parker,parker,andre iguodala,iguodala,nikola jokic,jokic,jaylen brown,brown,shai gilgeous alexander,shai,gilgeous alexander,cedric maxwell,maxwell,james worthy,worthy,dennis johnson,johnson,wes unseld,unseld,bill walton,walton,john havlicek,havlicek,willis reed,reed,rick barry,barry,jo jo white,white',
+ 'robertson,jabbar,kareem abdul jabbar,paul pierce,pierce',
+ true),
+M('m_bk2','Basketball','Name a college men basketball program that has won an NCAA title.','NCAA Division I men basketball program that has won the national title',
+ 'duke,kentucky,north carolina,unc,ucla,kansas',
+ 'connecticut,uconn,villanova,indiana,louisville,michigan state,florida,syracuse,michigan,arizona,maryland,ohio state,cincinnati,georgetown,unlv,nc state,north carolina state,arkansas,virginia,baylor',
+ 'marquette,utah,wisconsin,stanford,oklahoma state,oregon,texas western,utep,san francisco,la salle,loyola chicago,holy cross,wyoming,oklahoma a m',
+ 'oklahoma am,texas el paso,loyola,la salle explorers,san francisco dons,cincinnati bearcats,north carolina state wolfpack,florida gators,michigan wolverines'),
+M('m_bk3','Basketball','Name a famous basketball arena or gym.','famous basketball arena, gym or fieldhouse',
+ 'madison square garden,msg,staples center,td garden',
+ 'united center,chase center,boston garden,chicago stadium,the forum,forum,oracle arena,crypto com arena,barclays center,american airlines arena,toyota center,att center,ball arena,pepsi center,fiserv forum,bankers life fieldhouse,gainbridge fieldhouse,little caesars arena,the palace,palace of auburn hills,scotiabank arena,air canada centre,wells fargo center,kaseya center,spectrum,capital centre',
+ 'hec edmundson pavilion,rupp arena,cameron indoor stadium,cameron,allen fieldhouse,pauley pavilion,dean dome,dean smith center,carrier dome,assembly hall,gill coliseum,the pit,pit,mackey arena,williams arena,mecca,mecca arena,reed arena,mcarthur court,gampel pavilion,hinkle fieldhouse,palestra,the palestra',
+ 'alamodome,superdome,kingdome,market square arena,memorial coliseum,cow palace,fabulous forum,bradley center,delta center,maple leaf gardens,rucker park,rucker,venice beach,the cage,drew league,dyckman park,holcombe rucker,hec ed,breslin center,schottenstein center,value city arena,kohl center,kohl,carver hawkeye arena,carver hawkeye,welsh ryan arena,bud walton arena,thompson boling arena'),
+M('m_bk4','Basketball','Name an international player who has played in the NBA.','NBA player born outside the United States',
+ 'dirk nowitzki,nowitzki,pau gasol,gasol,tony parker,parker,manu ginobili,ginobili,luka doncic,doncic',
+ 'nikola jokic,jokic,giannis,antetokounmpo,joel embiid,embiid,rudy gobert,gobert,victor wembanyama,wembanyama,kristaps porzingis,porzingis,marc gasol,toni kukoc,kukoc,drazen petrovic,petrovic,arvydas sabonis,sabonis,vlade divac,divac,peja stojakovic,stojakovic,hedo turkoglu,turkoglu,ricky rubio,rubio,goran dragic,dragic,domantas sabonis,evan fournier,fournier,nicolas batum,batum,boris diaw,diaw,tiago splitter,splitter,nene,hakeem olajuwon,olajuwon,dikembe mutombo,mutombo,steve nash,nash,andrew wiggins,wiggins,shai gilgeous alexander,shai,jamal murray,murray,rj barrett,barrett,luguentz dort,dort,dillon brooks,brooks,tristan thompson,thompson,anthony bennett,bennett,andrew bogut,bogut,patty mills,mills,ben simmons,simmons,joe ingles,ingles,matthew dellavedova,dellavedova,josh giddey,giddey,dante exum,exum',
+ 'bojan bogdanovic,bogdanovic,bogdan bogdanovic,lauri markkanen,markkanen,franz wagner,moritz wagner,wagner,dennis schroder,schroder,jonas valanciunas,valanciunas,alperen sengun,sengun,mirza teletovic,teletovic,dario saric,saric,ersan ilyasova,ilyasova,omri casspi,casspi,zydrunas ilgauskas,ilgauskas,sarunas marciulionis,marciulionis,detlef schrempf,schrempf,mehmet okur,okur,andrea bargnani,bargnani,danilo gallinari,gallinari,marco belinelli,belinelli,rudy fernandez,jose calderon,calderon,luis scola,scola,andres nocioni,nocioni,fabricio oberto,oberto,yao ming,yao,yi jianlian,yi,wang zhizhi,andrei kirilenko,kirilenko,sasha vujacic,vujacic,sasha pavlovic,pavlovic,darko milicic,milicic,nenad krstic,krstic,zaza pachulia,pachulia,deni avdija,avdija,usman garuba,garuba,bol bol,bol,thon maker,maker,luol deng,deng,manute bol,serge ibaka,ibaka,joakim noah,noah,hasheem thabeet,thabeet,bismack biyombo,biyombo,emmanuel mudiay,mudiay',
+ '',
+ true),
+M('m_bk5','Basketball','Name an NBA head coach (any era).','NBA head coach (any era)',
+ 'phil jackson,jackson,gregg popovich,popovich,pat riley,riley,red auerbach,auerbach',
+ 'steve kerr,kerr,erik spoelstra,spoelstra,doc rivers,rivers,larry brown,brown,don nelson,nelson,chuck daly,daly,rick adelman,adelman,jerry sloan,sloan,lenny wilkens,wilkens,george karl,karl,mike dantoni,dantoni,mike budenholzer,budenholzer,tom thibodeau,thibodeau,rick carlisle,carlisle,billy donovan,donovan,nick nurse,nurse,monty williams,williams,taylor jenkins,jenkins,mark daigneault,daigneault,mike brown,brown,mark jackson,jackson,tyronn lue,lue,jj redick,redick,joe mazzulla,mazzulla,ime udoka,udoka,jordi fernandez,fernandez',
+ 'bill fitch,fitch,red holzman,holzman,bill sharman,sharman,kc jones,jones,alex hannum,hannum,dick motta,motta,jack ramsay,ramsay,gene shue,shue,bob cousy,cousy,bill russell,russell,larry costello,costello,cotton fitzsimmons,fitzsimmons,del harris,harris,paul westphal,westphal,mike fratello,fratello,hubie brown,hubie,dick versace,versace,tom heinsohn,heinsohn,kevin loughery,loughery,dave cowens,cowens,dolph schayes,schayes,butch van breda kolff,van breda kolff',
+ 'ed macauley,macauley,john kundla,kundla,buddy jeannette,jeannette,al cervi,cervi,eddie gottlieb,gottlieb,joe lapchick,lapchick,ken loeffler,loeffler,les harrison,harrison,howard cann,cann,doxie moore,moore,red rocha,rocha,paul seymour,seymour,charley eckman,eckman,harry gallatin,gallatin,jim pollard,pollard,vince boryla,boryla,bobby wanzer,wanzer',
+ true),
+M('m_bk6','Basketball','Name a WNBA team (current or former).','WNBA team (current or former)',
+ 'new york liberty,liberty,las vegas aces,aces',
+ 'seattle storm,storm,chicago sky,sky,minnesota lynx,lynx,phoenix mercury,mercury,los angeles sparks,sparks,connecticut sun,sun,indiana fever,fever,washington mystics,mystics,dallas wings,wings,atlanta dream,dream,golden state valkyries,valkyries',
+ 'houston comets,comets,detroit shock,shock,sacramento monarchs,monarchs,charlotte sting,sting,cleveland rockers,rockers,miami sol,sol,portland fire,fire,toronto tempo,tempo,san antonio stars,san antonio silver stars,silver stars,tulsa shock,utah starzz,starzz,orlando miracle,miracle',
+ 'phoenix,seattle,las vegas,new york,minnesota,chicago,connecticut,indiana,washington,dallas,atlanta,golden state,houston,detroit,sacramento,charlotte,cleveland,miami,portland,toronto,tulsa,san antonio,utah,orlando'),
+/* ---- SOCCER ---- */
+M('m_sc1','Football (soccer)','Name a club that has played in the English Premier League.','club that has played in the English Premier League (any season)',
+ 'manchester united,man united,manchester city,man city,liverpool,chelsea,arsenal',
+ 'tottenham,spurs,everton,newcastle,newcastle united,west ham,aston villa,leicester city,leicester,southampton,wolves,wolverhampton,brighton,crystal palace,fulham,brentford,bournemouth,nottingham forest,forest,leeds,leeds united',
+ 'sunderland,burnley,sheffield united,norwich,norwich city,watford,west brom,west bromwich albion,stoke,stoke city,swansea,swansea city,cardiff,cardiff city,middlesbrough,boro,blackburn,blackburn rovers,bolton,bolton wanderers,wigan,wigan athletic,hull,hull city,ipswich,ipswich town,luton,luton town,coventry,coventry city,derby,derby county,qpr,queens park rangers,reading,charlton,charlton athletic,portsmouth,pompey,birmingham,birmingham city,wimbledon,wimbledon fc',
+ 'oldham,oldham athletic,swindon,swindon town,barnsley,bradford,bradford city,blackpool,huddersfield,huddersfield town,sheffield wednesday,wednesday,brighton and hove albion,afc bournemouth'),
+M('m_sc3','Football (soccer)','Name a manager who has won the Champions League or European Cup.','manager or head coach who has won the European Cup or Champions League',
+ 'pep guardiola,guardiola,jose mourinho,mourinho,carlo ancelotti,ancelotti,alex ferguson,ferguson,zinedine zidane,zidane',
+ 'jurgen klopp,klopp,hansi flick,flick,jupp heynckes,heynckes,vicente del bosque,del bosque,luis enrique,enrique,rafa benitez,benitez,thomas tuchel,tuchel,arrigo sacchi,sacchi,johan cruyff,cruyff,ottmar hitzfeld,hitzfeld,marcello lippi,lippi,fabio capello,capello,frank rijkaard,rijkaard,louis van gaal,van gaal,bob paisley,paisley,brian clough,clough',
+ 'ernst happel,happel,matt busby,busby,joe fagan,fagan,roberto di matteo,di matteo,jose villalonga,villalonga,miguel munoz,munoz,helenio herrera,herrera,nereo rocco,rocco,udo lattek,lattek,dettmar cramer,cramer',
+ 'giovanni trapattoni,trapattoni,guus hiddink,hiddink,rinus michels,michels,stefan kovacs,kovacs,bela guttmann,guttmann',
+ true),
+M('m_sc4','Football (soccer)','Name a country that has hosted the men FIFA World Cup.','country that has hosted the men FIFA World Cup (alone or jointly)',
+ 'brazil,germany,france,england',
+ 'italy,spain,argentina,mexico,usa,united states,japan,south korea,korea,russia,qatar,south africa',
+ 'uruguay,sweden,switzerland,chile,canada,west germany',
+ ''),
+/* ---- AMERICAN FOOTBALL ---- */
+M('m_fb1','American football','Name a quarterback in the Pro Football Hall of Fame.','quarterback inducted into the Pro Football Hall of Fame',
+ 'joe montana,montana,peyton manning,manning,dan marino,marino,john elway,elway',
+ 'brett favre,favre,terry bradshaw,bradshaw,johnny unitas,unitas,troy aikman,aikman,steve young,young,joe namath,namath,bart starr,starr,roger staubach,staubach,fran tarkenton,tarkenton,warren moon,moon,kurt warner,warner,dan fouts,fouts,jim kelly,kelly,len dawson,dawson,bob griese,griese,sonny jurgensen,jurgensen,ya tittle,tittle,norm van brocklin,van brocklin,otto graham,graham,sammy baugh,baugh,bobby layne,layne,ken stabler,stabler',
+ 'arnie herber,herber,sid luckman,luckman,benny friedman,friedman,bob waterfield,waterfield,george blanda,blanda,dutch clark,clark',
+ '',
+ true),
+M('m_fb2','American football','Name a Super Bowl MVP.','Super Bowl MVP',
+ 'tom brady,brady,patrick mahomes,mahomes,joe montana,montana,eli manning',
+ 'peyton manning,terry bradshaw,bradshaw,bart starr,starr,joe namath,namath,troy aikman,aikman,steve young,young,kurt warner,warner,drew brees,brees,aaron rodgers,rodgers,malcolm smith,nick foles,foles,joe flacco,flacco,cooper kupp,kupp,jalen hurts,hurts',
+ 'ray lewis,lewis,desmond howard,howard,larry brown,terrell davis,davis,emmitt smith,smith,jerry rice,rice,john elway,elway,phil simms,simms,doug williams,williams,mark rypien,rypien,jim plunkett,plunkett,marcus allen,allen,richard dent,dent,harvey martin,randy white,white,chuck howley,howley,fred biletnikoff,biletnikoff,lynn swann,swann,franco harris,harris,roger staubach,staubach,jake scott,scott,ottis anderson,anderson,dexter jackson,jackson,hines ward,ward,santonio holmes,holmes,deion branch,branch,julian edelman,edelman,von miller,miller',
+ 'larry csonka,csonka,len dawson,dawson',
+ true),
+M('m_fb3','American football','Name a college football program that has won a national championship.','college football program that has won a recognized national championship',
+ 'alabama,ohio state,notre dame,michigan,georgia',
+ 'clemson,lsu,florida,florida state,oklahoma,texas,usc,miami,nebraska,penn state,auburn,tennessee,washington,pittsburgh,minnesota,army,texas a m,texas am,byu,colorado,georgia tech,syracuse,michigan state,ucla,tcu,maryland',
+ 'princeton,yale,harvard,cornell,chicago,stanford,illinois,tulane,penn,pennsylvania,columbia,dartmouth,california,cal,navy,ole miss,mississippi,texas christian,southern california,louisiana state,pitt,penn st,ohio st,florida st,michigan st',
+ 'chicago maroons,princeton tigers,yale bulldogs,harvard crimson,cornell big red,columbia lions,penn quakers,dartmouth big green,illinois fighting illini,stanford cardinal,cal golden bears,tulane green wave,rutgers scarlet knights'),
+M('m_fb4','American football','Name an NFL stadium (current or former).','NFL stadium (current or former)',
+ 'lambeau field,arrowhead stadium,soldier field,metlife stadium',
+ 'sofi stadium,att stadium,lucas oil stadium,mercedes benz stadium,allegiant stadium,levis stadium,lumen field,gillette stadium,hard rock stadium,highmark stadium,ford field,paycor stadium,huntington bank field,nrg stadium,empower field,caesars superdome,superdome,raymond james stadium,us bank stadium,nissan stadium,lincoln financial field,fedex field,northwest stadium,bank of america stadium,state farm stadium,everbank stadium,tiaa bank field',
+ 'candlestick park,three rivers stadium,texas stadium,giants stadium,rca dome,silverdome,pontiac silverdome,kingdome,astrodome,orange bowl,veterans stadium,riverfront stadium,mile high stadium,tiger stadium,cleveland stadium,municipal stadium,memorial coliseum,rfk stadium,georgia dome,qualcomm stadium,jack murphy stadium,edward jones dome,trans world dome,metrodome,hubert h humphrey metrodome,milwaukee county stadium,county stadium',
+ 'kezar stadium,polo grounds,ebbets field,yankee stadium,wrigley field,comiskey park,forbes field,shibe park,sullivan stadium,foxboro stadium,schaefer stadium,metropolitan stadium,mile high,los angeles coliseum,memorial stadium,jeppesen stadium,mile high stadium denver,rice stadium,rich stadium,ralph wilson stadium,new era field,heinz field,acrisure stadium,mcafee coliseum,oakland coliseum,o co coliseum,alameda county coliseum,hoosier dome,louisiana superdome'),
+M('m_fb5','American football','Name an NFL running back (any era).','NFL running back (any era)',
+ 'emmitt smith,smith,walter payton,payton,barry sanders,sanders,adrian peterson,peterson,jim brown,brown',
+ 'eric dickerson,dickerson,marshall faulk,faulk,ladainian tomlinson,tomlinson,ricky williams,edgerrin james,curtis martin,martin,terrell davis,marcus allen,allen,tony dorsett,dorsett,oj simpson,simpson,earl campbell,campbell,franco harris,harris,john riggins,riggins,thurman thomas,thomas,marshawn lynch,lynch,derrick henry,henry,saquon barkley,barkley,christian mccaffrey,mccaffrey,jonathan taylor,nick chubb,chubb,alvin kamara,kamara,ezekiel elliott,elliott,leveon bell,bell,jamaal charles,charles,frank gore,gore,steven jackson,priest holmes,holmes,shaun alexander,alexander',
+ 'gale sayers,sayers,larry csonka,csonka,floyd little,little,lenny moore,moore,joe perry,perry,marion motley,motley,hugh mcelhenny,mcelhenny,paul hornung,hornung,jim taylor,taylor,leroy kelly,kelly,ottis anderson,tiki barber,barber,warrick dunn,dunn,jerome bettis,bettis,corey dillon,dillon,clinton portis,portis,ahman green,green,fred taylor,deuce mcallister,mcallister,ricky watters,watters,herschel walker,walker,roger craig,craig,wendell tyler,tyler,john henry johnson,johnson,larry brown,joe morris,morris,craig james,james,chuck muncie,muncie,mike garrett,garrett,alan ameche,ameche,cookie gilchrist,gilchrist,calvin hill,hill,mercury morris,morris,csonka',
+ 'duane thomas,thomas,otis armstrong,armstrong,ted brown,brown,billy sims,sims,james wilder,wilder,greg pruitt,pruitt,mark van eeghen,van eeghen,lydell mitchell,mitchell,mike pruitt,rick casares,casares,tom matte,matte,timmy brown',
+ true),
+M('m_fb6','American football','Name an NFL head coach (any era).','NFL head coach (any era)',
+ 'bill belichick,belichick,vince lombardi,lombardi,don shula,shula,andy reid,reid',
+ 'bill walsh,walsh,tom landry,landry,chuck noll,noll,joe gibbs,gibbs,bill parcells,parcells,john madden,madden,mike tomlin,tomlin,sean payton,payton,sean mcvay,mcvay,kyle shanahan,shanahan,mike shanahan,pete carroll,carroll,tony dungy,dungy,jimmy johnson,bud grant,grant,marv levy,levy,george halas,halas,curly lambeau,lambeau,paul brown,jon gruden,gruden,john harbaugh,harbaugh,jim harbaugh,mike holmgren,holmgren,tom coughlin,coughlin,dan campbell,campbell,mike mccarthy,mccarthy',
+ 'weeb ewbank,ewbank,sid gillman,gillman,hank stram,stram,dick vermeil,vermeil,bill cowher,cowher,marty schottenheimer,schottenheimer,jim mora,mora,mike ditka,ditka,buddy ryan,rex ryan,rex,jeff fisher,fisher,lovie smith,bruce arians,arians,doug pederson,pederson,nick sirianni,sirianni,mike vrabel,vrabel,ron rivera,rivera,john fox,fox,brian billick,billick,mike martz,martz,steve spagnuolo,spagnuolo,jason garrett,garrett,ben johnson,matt lafleur,lafleur,zac taylor,taylor,brandon staley,staley,mike mcdaniel,mcdaniel,robert saleh,saleh,matt eberflus,eberflus',
+ 'earl greasy neale,greasy neale,neale,steve owen,owen,jim lee howell,howell,clark shaughnessy,shaughnessy,buddy parker,parker,jock sutherland,sutherland,allie sherman,sherman,ray handley,handley,wally lemm,lemm,joe kuharich,kuharich,otto graham,mike nolan,nolan,dennis green,green,tom flores,flores,george allen,allen,don coryell,coryell,chuck knox,knox,bum phillips,phillips,dan reeves,reeves,sam wyche,wyche,shula',
+ true),
+/* ---- COMBAT ---- */
+M('m_cb2','Combat sports','Name a UFC champion (any division).','UFC champion in any division (current or former)',
+ 'conor mcgregor,mcgregor,jon jones,anderson silva,georges st pierre,gsp,khabib nurmagomedov,khabib',
+ 'daniel cormier,cormier,israel adesanya,adesanya,francis ngannou,ngannou,alex pereira,pereira,islam makhachev,makhachev,ronda rousey,rousey,amanda nunes,nunes,valentina shevchenko,shevchenko,max holloway,holloway,alexander volkanovski,volkanovski,kamaru usman,usman,leon edwards,edwards,charles oliveira,oliveira,henry cejudo,cejudo,tj dillashaw,dillashaw,dominick cruz,cruz,jose aldo,aldo,frankie edgar,edgar,bj penn,penn,randy couture,couture,chuck liddell,liddell,tito ortiz,ortiz,matt hughes,hughes,rich franklin,franklin,rashad evans,evans,quinton jackson,rampage,lyoto machida,machida,junior dos santos,dos santos,cain velasquez,velasquez,brock lesnar,lesnar,stipe miocic,miocic,tom aspinall,aspinall,jiri prochazka,prochazka,jan blachowicz,blachowicz,glover teixeira,teixeira',
+ 'maurice smith,mark coleman,coleman,pat miletich,miletich,dan severn,severn,ken shamrock,shamrock,royce gracie,gracie,ricco rodriguez,rodriguez,josh barnett,barnett,tim sylvia,sylvia,andrei arlovski,arlovski,frank mir,mir,carlos newton,newton,carlos condit,condit,ben henderson,henderson,anthony pettis,pettis,rafael dos anjos,dos anjos,eddie alvarez,alvarez,tyron woodley,woodley,robbie lawler,lawler,chris weidman,weidman,sean omalley,omalley,ilia topuria,topuria,merab dvalishvili,dvalishvili,alexandre pantoja,pantoja,zhang weili,weili,joanna jedrzejczyk,jedrzejczyk,holly holm,holm,miesha tate,tate,kayla harrison,harrison,julianna pena,pena,dricus du plessis,du plessis,belal muhammad,muhammad,jack della maddalena,della maddalena,vitor belfort,belfort,michael bisping,bisping,luke rockhold,rockhold,sean strickland,strickland',
+ 'gil melendez,melendez,dave menne,menne,jens pulver,pulver,frank shamrock,shamrock,bas rutten,rutten,kevin randleman,randleman,evan tanner,tanner,murilo bustamante,bustamante',
+ true)
+];
+BANK=BANK.concat(MORE);
+
 var byId={};BANK.forEach(function(q){byId[q.id]=q;});
 BANK.forEach(function(q){['c','b','g','r','m'].forEach(function(k){
   var out=[];(q[k]||[]).forEach(function(x){var n=norm(x);if(!n)return;out.push(n);if(/^(o|d|de|di|van|von|st|mc|mac|le|la) /.test(n))out.push(n.replace(' ',''));});
@@ -828,17 +1285,47 @@ function pickBank(seed,excludeDate,n){
     shuffle(list,r).forEach(function(q){if(max>0&&chosen.length<n&&!sports[q.sport]&&chosen.indexOf(q.id)<0){chosen.push(q.id);sports[q.sport]=1;max--;}});
     return max;
   }
-  take(pool.filter(function(q){return q.cat==='cred';}),r()<0.5?1:2);
-  take(pool.filter(function(q){return q.cat==='cross';}),2);
-  if(r()<0.2)take(pool.filter(function(q){return q.cat==='chess'||q.cat==='wwe';}),1);
-  take(pool.filter(function(q){return q.broad;}),2);
+  var easyPool=pool.filter(function(q){return q.cat==='easy';});
+  if(easyPool.length<2)easyPool=BANK.filter(function(q){return q.cat==='easy';});
+  take(easyPool,2);
+  take(pool.filter(function(q){return q.cat==='cred';}),1);
+  take(pool.filter(function(q){return q.cat==='cross';}),r()<0.5?1:2);
+  if(r()<0.15)take(pool.filter(function(q){return q.cat==='chess'||q.cat==='wwe';}),1);
+  take(pool.filter(function(q){return q.broad;}),1);
   take(pool.filter(function(q){return q.deep&&!q.broad&&!q.cat;}),1);
   take(pool.filter(function(q){return q.broad;}),n);
-  take(pool.filter(function(q){return q.cat&&q.cat!=='cred'&&q.cat!=='chess'&&q.cat!=='wwe';}),n);
+  take(pool.filter(function(q){return q.cat&&q.cat!=='cred'&&q.cat!=='chess'&&q.cat!=='wwe'&&q.cat!=='easy';}),n);
   take(pool.filter(function(q){return q.deep&&!q.broad&&!q.cat;}),n);
   take(pool.filter(function(q){return !q.deep;}),n);
   shuffle(pool,r).forEach(function(q){if(chosen.length<n&&chosen.indexOf(q.id)<0)chosen.push(q.id);});
   return shuffle(chosen,r);
+}
+var TOPICS=[
+ {k:'mix',t:'Surprise me'},
+ {k:'bb',t:'Basketball',re:/basketball|nba|wnba/i},
+ {k:'sc',t:'Soccer',re:/soccer/i},
+ {k:'nfl',t:'American football',re:/american football|college football|nfl/i},
+ {k:'mlb',t:'Baseball',re:/baseball|mlb/i},
+ {k:'nhl',t:'Hockey',re:/hockey/i},
+ {k:'ten',t:'Tennis',re:/^tennis$/i},
+ {k:'golf',t:'Golf',re:/golf/i},
+ {k:'cri',t:'Cricket',re:/cricket/i},
+ {k:'mot',t:'Motorsport',re:/motorsport|formula|nascar|indycar|motogp/i},
+ {k:'cmb',t:'Combat sports',re:/boxing|combat|mma|ufc/i},
+ {k:'oly',t:'Olympics and athletics',re:/olympic|athletics|swimming|gymnastics/i},
+ {k:'oth',t:'Other sports',re:/rugby|cycling|sumo|judo|snooker|darts|curling|volleyball|table tennis|esports|racket|winter|water sports|court sports|field sports|team sports|individual sports/i}
+];
+function topicOf(k){for(var i=0;i<TOPICS.length;i++)if(TOPICS[i].k===k)return TOPICS[i];return null;}
+function pickTopic(seed,key,n){
+  var t=topicOf(key);
+  if(!t||!t.re)return pickBank(seed,null,n);
+  var r=rng(hash(seed)),seen=seenTexts(null);
+  var all=BANK.filter(function(q){return t.re.test(q.sport)&&q.cat!=='cross';});
+  var fresh=all.filter(function(q){return !seen[q.text];});
+  var pool=fresh.length>=n?fresh:all;
+  var chosen=shuffle(pool,r).slice(0,n).map(function(q){return q.id;});
+  if(chosen.length<n){shuffle(BANK,r).forEach(function(q){if(chosen.length<n&&chosen.indexOf(q.id)<0)chosen.push(q.id);});}
+  return chosen;
 }
 async function generate(n,avoid){
   if(!sampleFn||n<=0)return [];
@@ -851,14 +1338,14 @@ async function generate(n,avoid){
     });
   }catch(e){return [];}
 }
-async function buildSlate(m){
+async function buildSlate(m,topic){
   var hk=today+'|'+acct();
   if(m==='daily'&&store.hist[hk]){
     var back=store.hist[hk].map(function(e){var q=typeof e==='string'?byId[e]:e;if(q&&typeof e!=='string'){['c','b','g','r'].forEach(function(k){q[k]=q[k]||[];});}return q;}).filter(Boolean);
     if(back.length===6)return back;
   }
   var seed=m==='daily'?'daily-'+today+'-'+acct():'bonus-'+Date.now()+'-'+Math.random();
-  var out=pickBank(seed,m==='daily'?today:null,6).map(function(id){return byId[id];});
+  var out=(m==='bonus'&&topic&&topic!=='mix'?pickTopic(seed,topic,6):pickBank(seed,m==='daily'?today:null,6)).map(function(id){return byId[id];});
   if(out.length<6){
     var avoid=Object.keys(seenTexts(m==='daily'?today:null)).concat(out.map(function(q){return q.text;}));
     out=out.concat(await generate(6-out.length,avoid));
@@ -897,7 +1384,8 @@ function paintTimer(){
 }
 
 /* ---------- GAME FLOW ---------- */
-async function startSlate(m){
+var bonusLabel='';
+async function startSlate(m,topic){
   $('startDaily').disabled=true;$('startBonus').disabled=true;
   await Promise.race([boardReady,new Promise(function(r){setTimeout(r,6000);})]);
   if(m==='daily'){
@@ -918,7 +1406,8 @@ async function startSlate(m){
   $('startDaily').disabled=true;$('startBonus').disabled=true;
   var lbl=$('startBonus').textContent;
   if(m==='bonus')$('startBonus').textContent='Building slate...';
-  slate=await buildSlate(m);
+  bonusLabel=(m==='bonus'&&topic&&topic!=='mix'&&topicOf(topic))?topicOf(topic).t:'';
+  slate=await buildSlate(m,topic);
   $('startBonus').textContent=lbl;$('startBonus').disabled=false;$('startDaily').disabled=false;
   $('intro').classList.add('hide');$('end').classList.add('hide');$('lbCard').classList.add('hide');$('game').classList.remove('hide');
   $('total').textContent='0';$('totDist').textContent='0.0 m';$('totPct').textContent='';shownPts=0;
@@ -930,7 +1419,7 @@ function render(){
   var q=slate[idx];locked=false;misses=[];
   for(var i=0;i<6;i++){var e=$('pip'+i);if(i===idx&&e.className==='pip')e.className='pip cur';}
   $('tSport').textContent=q.sport;$('tNum').textContent='Q'+(idx+1)+' of 6';
-  $('tDeep').textContent=q.cat==='cred'?'Credential':q.cat==='cross'?'Cross-sport':(q.broad?'Open pool':'Ball knowledge');$('tDeep').classList.toggle('hide',!q.deep);
+  $('tDeep').textContent=q.cat==='easy'?'Warm-up':q.cat==='cred'?'Credential':q.cat==='cross'?'Cross-sport':(q.broad?'Open pool':'Ball knowledge');$('tDeep').classList.toggle('hide',!q.deep);
   $('qtext').textContent=q.text;
   var inp=$('ansIn');inp.value='';inp.disabled=false;$('goBtn').disabled=false;$('passBtn').disabled=false;
   $('form').classList.remove('bad','shake');
@@ -1043,7 +1532,7 @@ function finish(){
   $('game').classList.add('hide');$('end').classList.remove('hide');$('lbCard').classList.remove('hide');
   var tp=results.reduce(function(a,r){return a+r.pts;},0),td=results.reduce(function(a,r){return a+r.dist;},0);
   var rk=rankFor(tp);
-  $('endTitle').textContent=mode==='daily'?'Daily slate '+today:'Bonus slate';
+  $('endTitle').textContent=mode==='daily'?'Daily slate '+today:('Bonus slate'+(bonusLabel?': '+bonusLabel:''));
   $('endTotal').textContent=tp;$('endRank').textContent=rk[0];
   $('endBlurb').textContent=rk[1]+' Total flight '+td.toFixed(1)+' m.';
   var B=$('endBody');B.innerHTML='';
@@ -1055,7 +1544,7 @@ function finish(){
     B.appendChild(tr);
   });
   var code={inv:'X',chalk:'S',t2:'M',t3:'D',t4:'J',t5:'H'};
-  $('shareTxt').value='APEX-9 '+(mode==='daily'?'Daily '+today:'Bonus')+'\n'+results.map(function(r){return code[r.key];}).join(' ')+'\n'+tp+' pts | '+td.toFixed(1)+' m | '+rk[0]+'\nX=bowling ball S=shot put M=medicine ball D=discus J=javelin';
+  $('shareTxt').value='APEX-9 '+(mode==='daily'?'Daily '+today:('Bonus'+(bonusLabel?' '+bonusLabel:'')))+'\n'+results.map(function(r){return code[r.key];}).join(' ')+'\n'+tp+' pts | '+td.toFixed(1)+' m | '+rk[0]+'\nX=bowling ball S=shot put M=medicine ball D=discus J=javelin';
   if(mode==='daily'){store.done[today]=(store.done[today]&&store.done[today].pts>tp)?store.done[today]:{pts:tp,dist:td};save();postScore(tp,td).then(updateMyRank);}
   updateMyRank();updateIntro();
 }
@@ -1065,9 +1554,25 @@ $('copyBtn').addEventListener('click',function(){
   catch(e){$('copyBtn').textContent='Select and copy above';}
 });
 $('againBtn').addEventListener('click',function(){$('end').classList.add('hide');$('intro').classList.remove('hide');$('copyBtn').textContent='Copy result';});
-$('bonusBtn').addEventListener('click',function(){$('copyBtn').textContent='Copy result';startSlate('bonus');});
+$('bonusBtn').addEventListener('click',function(){openTopics();});
 $('startDaily').addEventListener('click',function(){startSlate('daily');});
-$('startBonus').addEventListener('click',function(){startSlate('bonus');});
+function openTopics(){
+  var box=$('topicChips');
+  if(!box.childNodes.length){
+    TOPICS.forEach(function(t){
+      var b=document.createElement('button');b.type='button';b.className='tchip'+(t.k==='mix'?' mix':'');b.textContent=t.t;
+      b.addEventListener('click',function(){closeTopics();$('copyBtn').textContent='Copy result';startSlate('bonus',t.k);});
+      box.appendChild(b);
+    });
+  }
+  $('topicOv').classList.remove('hide');
+  var f=box.querySelector('button');if(f)try{f.focus();}catch(e){}
+}
+function closeTopics(){$('topicOv').classList.add('hide');}
+$('topicCancel').addEventListener('click',closeTopics);
+$('topicOv').addEventListener('click',function(ev){if(ev.target===$('topicOv'))closeTopics();});
+document.addEventListener('keydown',function(ev){if(ev.key==='Escape'&&!$('topicOv').classList.contains('hide'))closeTopics();});
+$('startBonus').addEventListener('click',function(){openTopics();});
 function updateIntro(){
   var n=$('doneNote'),d=store.done[today],lb=$('lockBox'),rem=lockRemaining(),btn=$('startDaily');
   if(rem>0){
