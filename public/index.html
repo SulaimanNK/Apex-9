@@ -35,6 +35,24 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;pa
 .btn:disabled{opacity:.4;cursor:default}
 .btn:focus-visible,input:focus-visible{outline:2px solid var(--t3);outline-offset:2px}
 .hide{display:none!important}
+@keyframes shimmer{0%{background-position:0% 50%}100%{background-position:200% 50%}}
+@keyframes glowpulse{0%,100%{box-shadow:0 4px 18px rgba(198,255,61,.25)}50%{box-shadow:0 4px 26px rgba(198,255,61,.5)}}
+@keyframes enter{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes toastin{from{opacity:0;transform:translate(-50%,-12px)}to{opacity:1;transform:translate(-50%,0)}}
+@keyframes crown{0%,100%{box-shadow:0 0 14px rgba(255,210,77,.14)}50%{box-shadow:0 0 26px rgba(255,210,77,.34)}}
+.logo{background-size:200% 100%!important;animation:shimmer 6s linear infinite}
+#startDaily:not(:disabled),#goBtn:not(:disabled){animation:glowpulse 3.2s ease-in-out infinite}
+.qcard.enter{animation:enter .35s ease-out}
+.card{transition:border-color .2s,transform .2s}
+.lbrow{transition:transform .15s,border-color .15s}
+.lbrow:hover{transform:translateX(2px);border-color:#3a5272}
+.lbrow.r1{background:linear-gradient(90deg,rgba(255,210,77,.16),rgba(7,11,17,.5) 70%);border-color:rgba(255,210,77,.55);animation:crown 3s ease-in-out infinite}
+.lbrow.r1 .nm::before{content:'\1F451  '}
+.lbrow.r2{background:linear-gradient(90deg,rgba(215,221,230,.1),rgba(7,11,17,.5) 70%);border-color:rgba(215,221,230,.35)}
+.lbrow.r3{background:linear-gradient(90deg,rgba(224,147,90,.1),rgba(7,11,17,.5) 70%);border-color:rgba(224,147,90,.35)}
+.bell{margin-left:auto;font-size:12px!important}
+.bell.on{background:rgba(198,255,61,.12)!important;color:var(--acc)!important;border-color:rgba(198,255,61,.5)!important}
+.toast{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:60;max-width:92vw;background:linear-gradient(180deg,rgba(30,44,62,.97),rgba(18,26,38,.97));border:1px solid rgba(255,210,77,.6);color:var(--tx);padding:11px 16px;border-radius:14px;font-weight:600;font-size:14px;box-shadow:0 10px 36px rgba(0,0,0,.5),0 0 22px rgba(255,210,77,.2);animation:toastin .3s ease-out}
 .xbtn{cursor:pointer;background:transparent;font-family:inherit;color:var(--mut)}
 .xbtn:hover{border-color:#ff6a3d;color:#ff6a3d}
 .ov{position:fixed;inset:0;background:rgba(3,6,10,.78);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px}
@@ -72,7 +90,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;pa
 <section id="intro" class="card intro">
   <h2 style="font-size:32px">Think you know ball?</h2>
   <p>Six questions a day. Prove it and let's see you on the leaderboard.</p>
-  <div class="rules"><span>6 open questions</span><span>No multiple choice</span><span>1-2 word answers</span><span>20 seconds each</span><span>Wrong = Incorrect, keep swinging</span><span>Time out = bowling ball, 0 pts</span><span>Ranked daily: 6 hour cooldown</span></div>
+  <div class="rules"><span>6 open questions</span><span>No multiple choice</span><span>1-4 word answers</span><span>20 seconds each</span><span>Wrong = Incorrect, keep swinging</span><span>Time out = bowling ball, 0 pts</span><span>Ranked daily: 6 hour cooldown</span></div>
   <p class="hintline"><b>Pro tip:</b> maybe go for rarity. Everyone says the chalk pick. The deeper your answer, the bigger the multiplier and the farther your gear flies.</p>
   <div class="scale" id="scale"></div>
   <div id="nickWrap" class="nickwrap">
@@ -152,7 +170,7 @@ canvas{width:100%;height:290px;display:block;border-radius:16px;border:1px solid
       <div class="timer" id="timer" aria-label="Time left"><svg viewBox="0 0 52 52"><circle class="bg" cx="26" cy="26" r="22"/><circle class="fg" id="tFg" cx="26" cy="26" r="22"/></svg><b id="tNumSec">20</b></div>
     </div>
     <form class="ans" id="form" autocomplete="off">
-      <input id="ansIn" type="text" maxlength="40" placeholder="Your pick (1-2 words)" aria-label="Your answer" autocapitalize="off" spellcheck="false">
+      <input id="ansIn" type="text" maxlength="50" placeholder="Your pick (1-4 words)" aria-label="Your answer" autocapitalize="off" spellcheck="false">
       <button class="btn" id="goBtn" type="submit">Launch</button>
       <button class="btn alt" id="passBtn" type="button">Pass</button>
     </form>
@@ -246,7 +264,7 @@ td.n{text-align:right;white-space:nowrap}
 </style>
 <section id="lbCard" class="card lb">
   <div class="lbhead"><h2>Leaderboard</h2><span class="live" id="liveDot"><i></i><span id="liveTxt">Connecting</span></span></div>
-  <div class="tabs"><button id="tabToday" class="on" type="button">Today</button><button id="tabAll" type="button">All-time</button></div>
+  <div class="tabs"><button id="tabToday" class="on" type="button">Today</button><button id="tabAll" type="button">All-time</button><button id="bellBtn" class="bell" type="button" title="Alert me when someone takes #1" aria-pressed="false">&#128276; Alerts: off</button></div>
   <div id="lbBody"></div>
 </section>
 
@@ -1662,6 +1680,7 @@ var misses=[];
 function render(){
   var q=slate[idx];locked=false;misses=[];
   $('exitBtn').classList.toggle('hide',mode!=='bonus');
+  try{var qc=document.querySelector('.qcard');qc.classList.remove('enter');void qc.offsetWidth;qc.classList.add('enter');}catch(e){}
   for(var i=0;i<6;i++){var e=$('pip'+i);if(i===idx&&e.className==='pip')e.className='pip cur';}
   $('tSport').textContent=q.sport;$('tNum').textContent='Q'+(idx+1)+' of 6';
   $('tDeep').textContent=q.cat==='easy'?'Warm-up':q.cat==='cred'?'Credential':q.cat==='cross'?'Cross-sport':(q.broad?'Open pool':'Ball knowledge');$('tDeep').classList.toggle('hide',!q.deep);
@@ -1688,7 +1707,7 @@ async function submit(){
   if(locked)return;
   var q=slate[idx],raw=$('ansIn').value.trim();
   if(!raw){$('hint').textContent='Type an answer first.';return;}
-  if(raw.split(/\s+/).length>2){$('hint').textContent='1-2 words max. Tighten it up.';return;}
+  if(raw.split(/\s+/).length>4){$('hint').textContent='4 words max. Tighten it up.';return;}
   var nr=norm(raw);
   if(misses.some(function(x){return norm(x)===nr;})){$('hint').textContent='Already tried that one.';$('ansIn').value='';return;}
   locked=true;tPaused=true;$('ansIn').disabled=true;$('goBtn').disabled=true;$('passBtn').disabled=true;$('hint').textContent='Judging the pick...';
@@ -1855,11 +1874,40 @@ async function pullBoard(){
     var d=await r.json();
     lbRows=Array.isArray(d.rows)?d.rows:[];
     if(d.me){myPub=d.me.id;lockUntilLocal=Date.now()+(d.me.remainingMs||0);if(d.me.name&&!getNick()){setNick(d.me.name);syncNickUI();}}
-    lbSnapSeen=true;lbState='live';renderLB();updateIntro();
+    lbSnapSeen=true;lbState='live';renderLB();updateIntro();checkNewLeader();
   }catch(e){if(!lbSnapSeen){lbState='error';renderLB();}}
   boardResolve();
 }
-function initBoard(){pullBoard();setInterval(function(){if(!document.hidden)pullBoard();},8000);document.addEventListener('visibilitychange',function(){if(!document.hidden)pullBoard();});}
+var topSeen=null,notifyOn=false,toastT=null;
+try{notifyOn=localStorage.getItem('apex9_notify')==='1'&&typeof Notification!=='undefined'&&Notification.permission==='granted';}catch(e){}
+function showToast(msg){
+  var t=$('toast');t.textContent=msg;t.classList.remove('hide');
+  clearTimeout(toastT);toastT=setTimeout(function(){t.classList.add('hide');},6500);
+}
+function setBell(){var b=$('bellBtn');if(!b)return;b.classList.toggle('on',notifyOn);b.setAttribute('aria-pressed',notifyOn?'true':'false');b.innerHTML=notifyOn?'&#128276; Alerts: on':'&#128276; Alerts: off';}
+function checkNewLeader(){
+  var rows=lbRows.filter(function(r){return r.day===today&&r.runs>0;});
+  rows.sort(function(a,b){return (b.dayPts||0)-(a.dayPts||0)||(b.dayDist||0)-(a.dayDist||0)||(a.lastRunAt||0)-(b.lastRunAt||0);});
+  var top=rows[0];
+  if(!top||!(top.dayPts>0)){return;}
+  if(topSeen!==null&&topSeen!==top.id){
+    var who=top.id===myPub?'You':String(top.name||'Someone');
+    var msg=(top.id===myPub?'You just took #1 today with ':who+' just took #1 today with ')+(top.dayPts||0)+' pts';
+    showToast('\uD83D\uDC51 '+msg);
+    if(notifyOn&&document.hidden&&top.id!==myPub){try{new Notification('APEX-9 leaderboard',{body:msg+'. Come take it back.'});}catch(e){}}
+  }
+  topSeen=top.id;
+}
+$('bellBtn').addEventListener('click',function(){
+  if(notifyOn){notifyOn=false;try{localStorage.setItem('apex9_notify','0');}catch(e){}setBell();return;}
+  if(typeof Notification==='undefined'){showToast('This browser only supports in-page alerts. Keep the tab open to see them.');notifyOn=false;setBell();return;}
+  Notification.requestPermission().then(function(p){
+    notifyOn=p==='granted';try{localStorage.setItem('apex9_notify',notifyOn?'1':'0');}catch(e){}
+    setBell();showToast(notifyOn?'Alerts on. You will get a ping when someone takes #1 while the tab is open.':'Alerts blocked in your browser settings.');
+  });
+});
+setBell();
+function initBoard(){pullBoard();setInterval(function(){if(!document.hidden||notifyOn)pullBoard();},8000);document.addEventListener('visibilitychange',function(){if(!document.hidden)pullBoard();});}
 var renderTok=0;
 async function renderLB(){
   var tok=++renderTok,body=$('lbBody');
@@ -2188,5 +2236,6 @@ resize();
 initBoard();
 })();
 </script>
+<div id="toast" class="toast hide" role="status" aria-live="polite"></div>
 </body>
 </html>
