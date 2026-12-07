@@ -35,6 +35,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;pa
 .btn:disabled{opacity:.4;cursor:default}
 .btn:focus-visible,input:focus-visible{outline:2px solid var(--t3);outline-offset:2px}
 .hide{display:none!important}
+.pip.tw{background:#9b8cff;box-shadow:0 0 10px #9b8cff}
 .streak{display:inline-block;margin:8px 0;padding:5px 12px;border-radius:999px;font-size:13px;font-weight:700;color:#ffb347;background:rgba(255,179,71,.1);border:1px solid rgba(255,179,71,.35);box-shadow:0 0 14px rgba(255,179,71,.18)}
 .read{transition:box-shadow .4s}
 body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;background:radial-gradient(60% 50% at 15% 0%,rgba(198,255,61,.07),transparent 70%),radial-gradient(50% 40% at 100% 100%,rgba(255,90,54,.06),transparent 70%)}
@@ -761,6 +762,7 @@ var TIERS={
  inv:{idx:0,name:'Bowling ball',color:'#ff5a36',mult:0,pts:0,range:[0.5,2],dur:650,h:12,head:'No score.',tier:1},
  chalk:{idx:0,name:'Shot put',color:'#ff5a36',mult:0.1,pts:10,range:[1,3],dur:750,h:14,head:'Ultra-chalk.',tier:1},
  t2:{idx:1,name:'Medicine ball',color:'#ffb347',mult:1,pts:100,range:[22,38],dur:1250,h:62,head:'Valid, standard.',tier:2},
+ tw:{idx:5,k:'tw',cls:'tw',name:'Weight throw',color:'#9b8cff',mult:1.7,pts:170,range:[40,52],dur:1400,h:70,head:'Solid and a little different.',tier:2},
  t3:{idx:2,name:'Discus',color:'#4dd0ff',mult:2.5,pts:250,range:[55,72],dur:1550,h:80,head:'Sharp pick.',tier:3},
  t4:{idx:3,name:'Javelin',color:'#c6ff3d',mult:5,pts:500,range:[82,98],dur:2000,h:100,head:'Rare. Elite.',tier:4},
  t5:{idx:4,name:'Hammer throw',color:'#ff4dd2',mult:10,pts:1000,range:[101,110],dur:2400,h:120,head:'Mythic. Historian level.',tier:5}
@@ -1999,6 +2001,179 @@ E('e_tnterm','Tennis','Name a tennis term.','tennis term, score, shot or equipme
 ];
 BANK=BANK.concat(EASY3);
 
+var RC=' Accept the common nickname, the teams or players involved, or the event and year, in 1 to 4 words. It must be real and verifiable, otherwise mark it invalid.';
+var MORE4=[
+X('rv_bb','story','Basketball','Name a great rivalry in basketball.',BR2('real basketball rivalry between teams or players.'+RC),
+ 'lakers celtics,celtics lakers',
+ 'bulls pistons,pistons bulls,knicks pacers,pacers knicks,magic bird,bird magic,warriors cavaliers,cavs warriors,jordan isiah,spurs suns,lebron curry,heat knicks,shaq kobe,kobe shaq',
+ 'celtics sixers,sixers celtics,celtics pistons,lakers kings,lakers clippers,clippers lakers,wilt russell,russell wilt,jazz bulls,rockets lakers,heat pacers,knicks celtics,lebron kobe',
+ 'blazers lakers,jazz suns,mavericks spurs,thunder spurs,hawks celtics,kings spurs,raptors sixers'),
+X('cb_bb','story','Basketball','Name a great comeback in basketball.',BR2('real great comeback in basketball (a team or player rallying from a big deficit in a game or series).'+RC),
+ '2016 finals,cavs 2016,cavaliers 2016,3-1 comeback,lebron 2016',
+ 'ray allen three,ray allen shot,ray allen,heat spurs 2013,2013 finals,mcgrady 13 points,13 points in 33 seconds',
+ 'celtics nets 2002,2002 celtics,bucks 2021,2021 bucks,1995 rockets,nuggets 2020,2020 nuggets,lakers blazers 2000,2000 lakers',
+ 'clippers grizzlies 2012,2012 clippers,reggie miller eight points,8 points in 9 seconds,1981 celtics'),
+X('rv_sc','story','Soccer','Name a great rivalry in soccer.',BR2('real soccer rivalry between clubs, countries or players.'+RC),
+ 'el clasico,clasico,real madrid barcelona,barcelona real madrid,manchester united liverpool,messi ronaldo,ronaldo messi',
+ 'old firm,celtic rangers,north london derby,arsenal tottenham,merseyside derby,manchester derby,milan derby,boca river,superclasico,brazil argentina,argentina brazil,england germany,england argentina,bayern dortmund,der klassiker,klassiker',
+ 'le classique,psg marseille,juventus inter,derby ditalia,roma lazio,derby della capitale,galatasaray fenerbahce,benfica porto,ajax feyenoord,tyne wear derby,sevilla betis,atletico real madrid,usa mexico,dos a cero,fla flu,corinthians palmeiras,revierderby,schalke dortmund',
+ 'olympiacos panathinaikos,red star partizan,partizan red star,dinamo hajduk,sparta slavia,al ahly zamalek,soweto derby,kolkata derby,penarol nacional,cascadia derby,la galaxy lafc,el trafico,america chivas,toronto fc montreal,canadian classique'),
+X('cb_sc','story','Soccer','Name a great comeback in soccer.',BR2('real great comeback in soccer (a team rallying from a deficit in a match, tie or final).'+RC),
+ 'miracle of istanbul,istanbul 2005,istanbul,liverpool 2005,remontada,barcelona psg,psg barcelona',
+ 'camp nou 1999,1999 champions league final,manchester united 1999,miracle of anfield,anfield 2019,liverpool barcelona 2019,roma barcelona 2018,aguero 2012,qpr city 2012,93 20',
+ 'barca 6-1,barcelona 6-1,deportivo milan,tottenham ajax,ajax tottenham,lucas moura hat trick,real madrid man city 2022,real madrid psg 2022,rodrygo 2022',
+ 'newcastle arsenal 4-4,usa canada 2012,canada usa 2012,sinclair hat trick,fulham juventus 2010'),
+X('rv_nfl','story','American football','Name a great rivalry in American football.',BR2('real NFL or college football rivalry between teams, coaches or quarterbacks.'+RC),
+ 'packers bears,bears packers,cowboys eagles,brady manning,manning brady,patriots colts,ohio state michigan,michigan ohio state',
+ 'steelers ravens,steelers browns,chiefs raiders,49ers cowboys,giants eagles,giants cowboys,jets patriots,bills dolphins,broncos raiders,seahawks 49ers,alabama auburn,iron bowl,texas oklahoma,red river,army navy,notre dame usc,florida georgia,alabama lsu,florida state miami,harvard yale,mahomes allen',
+ 'colts texans,browns bengals,ravens bengals,saints falcons,lions packers,vikings packers,vikings bears,chargers raiders,cardinals seahawks,eagles commanders,bills patriots,egg bowl,civil war,apple cup,big game,cal stanford,bedlam,penn state ohio state,clemson south carolina,michigan michigan state',
+ 'argos tiger cats,stamps eskimos,roughriders blue bombers,banjo bowl,labour day classic,western queens,mcgill queens,western laurier'),
+X('cb_nfl','story','American football','Name a great comeback in American football.',BR2('real great comeback in an NFL or college football game.'+RC),
+ '28-3,super bowl 51,super bowl li,falcons patriots,patriots 28-3,brady 28-3',
+ 'bills oilers,the comeback,1993 bills,frank reich,minneapolis miracle,vikings saints 2018,stefon diggs,13 seconds,bills chiefs 13 seconds,seahawks packers 2014,packers seahawks 2014',
+ 'colts chiefs 2013,andrew luck comeback,desean jackson punt return,desean jackson,giants eagles 2010,eagles giants 2010,49ers saints 2011,vernon davis,roger staubach 1972,cowboys 49ers 1972',
+ 'kick six,auburn alabama 2013,iron bowl 2013,chris davis,the play,cal stanford 1982,flutie hail mary,doug flutie hail mary,boston college miami 1984,boise state oklahoma,fiesta bowl 2007'),
+X('rv_mlb','story','Baseball','Name a great rivalry in baseball.',BR2('real baseball rivalry between teams or players.'+RC),
+ 'yankees red sox,red sox yankees,dodgers giants,giants dodgers',
+ 'cubs cardinals,cardinals cubs,cubs white sox,white sox cubs,subway series,yankees mets,mets braves,dodgers yankees,yankees dodgers,royals cardinals,dodgers padres,angels dodgers,freeway series,astros rangers,phillies mets,reds cardinals,giants cardinals,sosa mcgwire,mantle maris',
+ 'blue jays yankees,jays yankees,blue jays red sox,rays yankees,rays red sox,marlins braves,marlins mets,twins white sox,guardians tigers,brewers cubs,rockies dodgers,giants padres,athletics giants,bay bridge series,orioles nationals,beltway series',
+ 'blue jays expos,expos blue jays,mariners angels,mariners astros,diamondbacks dodgers,royals tigers'),
+X('cb_mlb','story','Baseball','Name a great comeback in baseball.',BR2('real great comeback in baseball (a team rallying from a deficit in a game, series or season).'+RC),
+ '2004 alcs,2004 red sox,red sox 2004,boston 2004',
+ 'david ortiz 2004,dave roberts steal,the steal,game 6 2011,david freese,2011 cardinals,2016 cubs,cubs 2016,cubs indians 2016,1951 giants,shot heard round the world,bobby thomson,1969 mets,miracle mets,1914 braves,miracle braves',
+ '2001 diamondbacks,luis gonzalez,2002 angels,angels 2002,rally monkey,2019 nationals,nationals 2019,1986 mets,mookie wilson,bill buckner,game 6 1986,1975 red sox,carlton fisk,1991 braves,1997 marlins,1995 mariners,edgar martinez double,the double,1996 yankees',
+ '1978 yankees,bucky dent,1985 royals,don denkinger,denkinger call,2014 royals,royals 2014,2015 royals,2022 phillies,bryce harper 2022'),
+X('rv_nhl','story','Hockey','Name a great rivalry in hockey.',BR2('real hockey rivalry between teams, players or countries (NHL, international or junior).'+RC),
+ 'canadiens maple leafs,maple leafs canadiens,leafs habs,habs leafs,canada usa,usa canada,canada russia,summit series,gretzky lemieux,crosby ovechkin',
+ 'canadiens bruins,habs bruins,rangers islanders,flyers penguins,battle of pennsylvania,flames oilers,oilers flames,battle of alberta,red wings blackhawks,rangers devils,bruins leafs,flyers rangers,capitals penguins,avalanche red wings,canucks flames,sens leafs,leafs sens,battle of ontario,usa russia,usa soviet union,miracle on ice',
+ 'canucks blackhawks,canucks bruins,sharks kings,kings ducks,freeway faceoff,lightning canadiens,lightning leafs,lightning panthers,battle of florida,sabres leafs,oilers canucks,jets flames,predators blackhawks,canada sweden,canada finland,sweden finland,czech slovakia',
+ 'nordiques canadiens,canadiens nordiques,battle of quebec,flyers bruins,islanders oilers,oilers blackhawks,kraken canucks,golden knights sharks'),
+X('cb_nhl','story','Hockey','Name a great comeback in hockey.',BR2('real great comeback in hockey (a team rallying from a deficit in a game or playoff series).'+RC),
+ '1942 maple leafs,1942 leafs,maple leafs 1942,flyers 2010,flyers bruins 2010,2010 flyers,3-0 comeback',
+ 'leafs red wings 1942,miracle on manchester,kings 2014,2014 kings,kings sharks 2014,bruins leafs 2013,2013 bruins,leafs bruins 2013,3 goals in 11 minutes,bruins game 7 2013',
+ 'islanders penguins 1975,penguins islanders 1975,1975 islanders,steve smith own goal,steve smith 1986,2024 panthers,panthers bruins',
+ 'too many men 1979,too many men,canadiens bruins 1979,don cherry too many men'),
+X('rv_tn','story','Tennis','Name a great rivalry in tennis.',BR2('real tennis rivalry between two players.'+RC),
+ 'federer nadal,nadal federer,djokovic nadal,nadal djokovic,federer djokovic,djokovic federer,big three',
+ 'borg mcenroe,mcenroe borg,sampras agassi,agassi sampras,evert navratilova,navratilova evert,connors mcenroe,mcenroe connors,williams sisters,serena venus,venus serena,graf seles,seles graf,lendl mcenroe,murray djokovic,djokovic murray,alcaraz sinner,sinner alcaraz,becker edberg,edberg becker',
+ 'sampras rafter,agassi federer,federer roddick,roddick federer,nadal murray,federer murray,navratilova graf,graf navratilova,austin evert,evert goolagong,king riggs,battle of the sexes,laver rosewall,ashe connors,wawrinka djokovic,safin federer,hewitt roddick,hingis davenport,henin clijsters,sharapova williams,azarenka williams,swiatek sabalenka,sabalenka swiatek',
+ 'navratilova seles,hingis williams,henin williams,osaka williams,tilden lacoste,tilden johnston,budge von cramm,four musketeers'),
+X('cb_tn','story','Tennis','Name a great comeback in tennis.',BR2('real great comeback in tennis (a player rallying from a big deficit in a match or final).'+RC),
+ 'nadal 2022 australian open,nadal australian open 2022,2022 australian open,federer 2017 australian open,2017 australian open,federer nadal 2017',
+ 'djokovic federer 2019,2019 wimbledon final,2019 wimbledon,agassi 1999 french open,agassi 1999,connors 1991 us open,jimmy connors 1991,connors 1991,nadal medvedev 2022,medvedev nadal 2022',
+ 'djokovic tsitsipas 2021,2021 french open,djokovic 2021 french open,djokovic musetti 2024,alcaraz sinner 2025,2025 french open,alcaraz 2025 french open,alcaraz 2025 roland garros,sinner alcaraz 2025',
+ 'isner mahut,mahut isner,isner mahut 2010,longest match,longest tennis match,70-68,roddick federer 2009,2009 wimbledon final'),
+X('rv_gf','story','Golf','Name a great rivalry in golf.',BR2('real golf rivalry between players or teams.'+RC),
+ 'nicklaus palmer,palmer nicklaus,woods mickelson,mickelson woods,ryder cup,usa europe,europe usa,woods mcilroy,mcilroy woods',
+ 'nicklaus watson,watson nicklaus,duel in the sun,palmer player,player nicklaus,big three,hogan snead,snead hogan,norman faldo,faldo norman,seve faldo,woods els,woods singh,mcilroy scheffler,mcilroy spieth,koepka dechambeau,liv pga,pga liv,presidents cup,solheim cup',
+ 'jones hagen,hagen jones,vardon braid,hagen sarazen,palmer casper,trevino nicklaus,nicklaus trevino,couples love,stenson mickelson,stenson mickelson 2016,sorenstam webb,sorenstam creamer,ko thompson,korda ko',
+ 'brookline,miracle at medinah,medinah,kiawah,war by the shore,belfry,the belfry,hazeltine 2016,whistling straits,bethpage,marco simone'),
+X('cb_gf','story','Golf','Name a great comeback in golf.',BR2('real great comeback in golf (a player or team rallying from a deficit in a round, tournament or Ryder Cup).'+RC),
+ 'tiger woods 2019 masters,woods 2019 masters,2019 masters,tiger 2019,tiger comeback 2019,tiger woods comeback',
+ 'miracle at medinah,medinah,ryder cup 2012,europe 2012,brookline,ryder cup 1999,usa 1999,ben hogan 1950 us open,hogan 1950,hogan comeback,ben hogan comeback,paul lawrie 1999,lawrie 1999,carnoustie 1999',
+ 'tiger woods 2008 us open,woods 2008 us open,2008 us open,torrey pines 2008,rocco mediate,tiger 2008,jack nicklaus 1986 masters,nicklaus 1986 masters,1986 masters,jack 86',
+ 'greg norman 1996 masters,norman 1996 masters,1996 masters,norman collapse,sergio garcia 2017 masters,garcia 2017 masters,2017 masters,rose garcia playoff'),
+X('rv_cr','story','Cricket','Name a great rivalry in cricket.',BR2('real cricket rivalry between countries or players.'+RC),
+ 'ashes,the ashes,england australia,australia england,india pakistan,pakistan india',
+ 'india australia,australia india,border gavaskar,border gavaskar trophy,india england,england india,anderson tendulkar,warne tendulkar,mcgrath lara,south africa australia,australia south africa,australia new zealand,trans tasman,chappell hadlee,west indies england,wisden trophy,frank worrell trophy,flintoff ponting,2005 ashes',
+ 'pakistan england,pakistan australia,pakistan south africa,pakistan new zealand,tendulkar akhtar,akhtar tendulkar,kohli amir,kohli babar,south africa india,south africa england,sri lanka india,sri lanka australia,bangladesh india,afghanistan pakistan,ireland england',
+ '1981 ashes,botham 1981,headingley 1981,2019 ashes,2023 ashes,bazball,edgbaston 2005,the greatest test,kolkata 2001,laxman dravid,eden gardens 2001'),
+X('cb_cr','story','Cricket','Name a great comeback in cricket.',BR2('real great comeback in cricket (a team or player rallying from a big deficit in a match or series).'+RC),
+ 'headingley 1981,botham 1981,botham ashes,headingley,headingley 2019,stokes headingley,ben stokes 135,stokes 135',
+ 'kolkata 2001,laxman dravid,laxman 281,vvs laxman 281,eden gardens 2001,gabba 2021,gabba,brisbane 2021,india gabba,pant gabba,rishabh pant gabba,pant 89',
+ 'edgbaston 2005,the greatest test,flintoff 2005,flintoff edgbaston,2 runs,edgbaston 2 runs,pakistan 1992,pakistan 1992 world cup,imran khan 1992,cornered tigers',
+ 'miandad six,javed miandad six,miandad sharjah,sharjah 1986,last ball six,maxwell 201,glenn maxwell 201,maxwell afghanistan,maxwell 2023,201 not out'),
+X('rv_mt','story','Motorsport','Name a great rivalry in motorsport.',BR2('real motorsport rivalry between drivers, riders or teams.'+RC),
+ 'senna prost,prost senna,hamilton verstappen,verstappen hamilton,hunt lauda,lauda hunt,ferrari mclaren,mclaren ferrari',
+ 'schumacher hakkinen,hakkinen schumacher,hamilton rosberg,rosberg hamilton,vettel hamilton,mansell piquet,piquet mansell,hill schumacher,alonso hamilton,hamilton alonso,verstappen leclerc,norris verstappen,norris piastri,ferrari mercedes,red bull mercedes,ford ferrari,earnhardt gordon,petty pearson,rossi marquez,marquez rossi,rossi lorenzo,rossi stoner',
+ 'clark hill,stewart rindt,fangio moss,ascari fangio,brabham rindt,piquet senna,senna mansell,coulthard hakkinen,schumacher villeneuve,schumacher montoya,raikkonen alonso,massa hamilton,button hamilton,vettel webber,sainz leclerc,perez verstappen,bottas hamilton,marquez lorenzo,marquez dovizioso',
+ 'barrichello schumacher,austria 2002,team orders 2002,team orders,spa 2000,hakkinen overtake,mika overtake schumacher,multi 21,multi21'),
+X('cb_mt','story','Motorsport','Name a great comeback in motorsport.',BR2('real great comeback in motorsport (a driver or rider recovering from a big deficit, a crash or an injury to win or return).'+RC),
+ 'niki lauda,lauda 1976,lauda nurburgring,lauda comeback,lauda 1976 crash,lauda monza 1976,lauda monza,lauda returned,lauda six weeks',
+ 'abu dhabi 2021,2021 abu dhabi,verstappen abu dhabi,verstappen abu dhabi 2021,hamilton verstappen 2021,verstappen hamilton 2021,massa 2008,brazil 2008,hamilton 2008,hamilton brazil 2008,hamilton glock,glock hamilton,hamilton last corner,hamilton last lap',
+ 'alex zanardi,zanardi,zanardi 2001,zanardi lausitz,zanardi crash,zanardi paralympics,zanardi paralympic gold,schumacher 1994,schumacher spa 1998,spa 1998,schumacher coulthard spa',
+ 'senna donington 1993,donington 1993,senna europe 1993,senna lap one,senna first lap,senna first lap donington'),
+X('rv_cb','story','Combat sports','Name a great rivalry in combat sports.',BR2('real boxing, MMA or wrestling rivalry between fighters.'+RC),
+ 'ali frazier,frazier ali,thrilla in manila,fight of the century,rumble in the jungle,ali foreman,foreman ali',
+ 'leonard hearns,hagler hearns,hearns hagler,hagler leonard,leonard hagler,duran leonard,leonard duran,gatti ward,ward gatti,barrera morales,morales pacquiao,pacquiao marquez,marquez pacquiao,mayweather pacquiao,pacquiao mayweather,tyson holyfield,holyfield tyson,tyson lewis,lewis holyfield,bowe holyfield,mcgregor diaz,diaz mcgregor,mcgregor poirier,mcgregor khabib,khabib mcgregor,liddell ortiz',
+ 'chavez taylor,chavez whitaker,de la hoya trinidad,de la hoya mayweather,mayweather de la hoya,de la hoya pacquiao,hopkins trinidad,hopkins calzaghe,joshua klitschko,klitschko joshua,wilder fury,fury wilder,fury joshua,joshua fury,fury usyk,usyk fury,usyk joshua,canelo golovkin,golovkin canelo,canelo ggg,canelo mayweather,crawford spence,spence crawford,rousey nunes,gsp diaz',
+ 'robinson lamotta,sugar ray robinson lamotta,lamotta robinson,robinson basilio,graziano zale,zale graziano,marciano walcott,walcott marciano,louis schmeling,schmeling louis,louis conn,conn louis,louis walcott'),
+X('cb_cb','story','Combat sports','Name a great comeback in combat sports.',BR2('real great comeback in boxing or MMA (a fighter rallying from a big deficit in a fight, or returning from retirement, injury or a loss).'+RC),
+ 'ali foreman,rumble in the jungle,rope a dope,george foreman 1994,foreman moorer,foreman moorer 1994,foreman 1994',
+ 'ufc 117,silva sonnen ufc 117,silva armbar,silva triangle,anderson silva sonnen,silva comeback,fury wilder 2021,fury comeback,fury wilder 2018',
+ 'holm rousey,holly holm,holm 2015,holm knockout,rousey holm 2015,tyson douglas,buster douglas tyson,tyson buster douglas,buster douglas,douglas upset,tokyo 1990,tyson tokyo,tyson upset douglas',
+ 'fury 12th round wilder,fury canvas wilder,fury got up,gatti ward trilogy'),
+/* WWE */
+X('w_mania','wwe','WWE: WrestleMania','Name a famous WrestleMania match or moment.',BR2('real WrestleMania match or moment (accept the wrestlers involved, the event number or the nickname).'),
+ 'hogan andre,andre hogan,undertaker streak,streak,undertaker lesnar,lesnar undertaker,wrestlemania 30',
+ 'austin rock,rock austin,wrestlemania 17,hbk undertaker,undertaker hbk,wrestlemania 25,wrestlemania 26,rock cena,cena rock,once in a lifetime,wrestlemania 28,bret hart austin,austin bret,wrestlemania 13,savage steamboat,rock hogan,hogan rock,wrestlemania 18,toronto',
+ 'flair hbk,hbk flair,flair retirement,wrestlemania 24,wrestlemania 21,wrestlemania 23,wrestlemania 31,wrestlemania 32,wrestlemania 10,wrestlemania 12,wrestlemania 20,wrestlemania 22',
+ 'wrestlemania 11,wrestlemania 14,wrestlemania 15,wrestlemania 16,wrestlemania 19,wrestlemania 27,wrestlemania 29'),
+X('w_rival','wwe','WWE: Rivalries','Name a famous wrestling rivalry.',BR2('real pro wrestling rivalry (accept either order of the two wrestlers or the nickname of the feud).'),
+ 'austin mcmahon,mcmahon austin,stone cold mr mcmahon,hogan andre,rock austin,austin rock,undertaker kane,kane undertaker',
+ 'hbk undertaker,undertaker hbk,hbk bret,bret hbk,bret hart shawn michaels,rock cena,cena rock,cena orton,orton cena,cena batista,batista cena,hogan savage,savage hogan,flair steamboat,steamboat flair,flair funk,hart foundation,montreal screwjob,screwjob,hogan flair,flair hogan,punk cena,cena punk,punk,reigns lesnar,lesnar reigns',
+ 'edge matt hardy,hardy edge,jeff hardy edge,edge jeff,eddie guerrero rey mysterio,rey mysterio eddie,eddie rey,rey eddie,guerrero mysterio,mysterio guerrero,benoit hbk,hbk benoit,benoit angle,angle benoit,angle lesnar,lesnar angle,orton edge,edge orton,orton evolution,evolution orton,hbk triple h,triple h hbk,triple h rock,rock triple h,triple h austin,austin triple h',
+ 'nikolai volkoff iron sheik,iron sheik sgt slaughter,sgt slaughter iron sheik,slaughter sheik,savage ricky steamboat,roddy piper hogan,piper hogan,hogan piper,piper snuka,snuka piper,jake roberts savage,roberts savage,savage roberts,jake roberts undertaker,undertaker roberts,backlund hogan'),
+];
+
+var MORE5=[
+X('w_hof','wwe','WWE: Hall of Fame','Name a WWE Hall of Famer.',BR2('real WWE Hall of Fame inductee (individual wrestler or personality).'),
+ 'hulk hogan,hogan,undertaker,the undertaker,stone cold steve austin,stone cold,austin,the rock,ric flair,flair',
+ 'shawn michaels,hbk,bret hart,bret the hitman hart,triple h,andre the giant,andre,randy savage,macho man,ultimate warrior,rey mysterio,edge,kurt angle,booker t,mick foley,mankind,john cena,batista,trish stratus,lita,sting,roddy piper,rowdy roddy piper,jake the snake roberts,jake roberts,bruno sammartino',
+ 'mr perfect,curt hennig,british bulldog,davey boy smith,jim neidhart,neidhart,koko b ware,tito santana,greg valentine,hacksaw jim duggan,jim duggan,junkyard dog,iron sheik,sgt slaughter,nikolai volkoff,bobby heenan,gorilla monsoon,jimmy hart,mean gene okerlund,mean gene,howard finkel,lord alfred hayes,arn anderson,tully blanchard,barry windham,ricky steamboat',
+ 'tony atlas,rocky johnson,ernie ladd,wahoo mcdaniel,haystacks calhoun,killer kowalski,gorgeous george,lou thesz,buddy rogers,pedro morales,ivan putski,mil mascaras,antonio inoki,stan hansen,terry funk,dory funk jr'),
+X('w_show','wwe','WWE: Shows and brands','Name a WWE or wrestling TV show, brand or promotion.',BR2('real pro wrestling TV show, brand or promotion (WWE, WWF, WCW, ECW, AEW, NXT, TNA, NJPW and so on).'),
+ 'raw,monday night raw,smackdown,friday night smackdown,wwe,wwf,nxt,wcw,ecw,aew',
+ 'nitro,monday nitro,wcw nitro,thunder,wwe thunder,wcw thunder,nxt uk,205 live,main event,superstars,wwe superstars,saturday nights main event,saturday night main event,tna,impact wrestling,impact,njpw,new japan pro wrestling,aew dynamite,dynamite,aew rampage,rampage,aew collision,collision,all elite wrestling,ring of honor',
+ 'smackdown live,wwe velocity,velocity,wwe heat,heat,sunday night heat,wwe bottom line,bottom line,wwe shotgun saturday night,shotgun saturday night,wwe afterburn,afterburn,wwf wrestling challenge,wrestling challenge,wwf prime time wrestling,prime time wrestling,wwf all american wrestling,all american wrestling,wwf mania,wwf action zone,action zone,wwf livewire,livewire,wwe jakked,jakked,wwe metal',
+ 'awa,american wrestling association,nwa,national wrestling alliance,wcw worldwide,world championship wrestling,mid south wrestling,mid atlantic wrestling,jim crockett promotions,crockett promotions,stampede wrestling,stampede,wcw saturday night,world class championship wrestling,wccw,world class'),
+X('w_heel','wwe','WWE: Villains','Name a famous wrestling villain or heel.',BR2('real pro wrestler famous as a villain, heel or manager of heels.'),
+ 'mr mcmahon,vince mcmahon,triple h,the miz,ric flair,roddy piper,rowdy roddy piper,andre the giant',
+ 'randy orton,edge,kane,undertaker,brock lesnar,lesnar,roman reigns,the bloodline,solo sikoa,jey uso,sami zayn,seth rollins,cm punk,bray wyatt,bobby heenan,the brain,ted dibiase,million dollar man,jake roberts,jake the snake,rick rude,mr perfect,curt hennig,yokozuna,big boss man,shane mcmahon',
+ 'iron sheik,nikolai volkoff,sgt slaughter,jimmy hart,mr fuji,fuji,classy freddie blassie,freddie blassie,captain lou albano,lou albano,slick,harvey wippleman,wippleman,paul bearer,paul e dangerously,paul heyman,heyman,eric bischoff,bischoff,jim cornette,cornette,sensational sherri,sherri,the genius,lanny poffo,bam bam bigelow',
+ 'rick martel,the model,mr hughes,nasty boys,brian knobbs,jerry sags,col robert parker,colonel parker,gary hart,the great gama,gorgeous george,buddy rogers,nature boy buddy rogers,killer kowalski,baron von raschke,the sheik'),
+X('ch_rival','chess','Chess: Rivalries','Name a famous chess rivalry or match.',BR2('real chess rivalry between two players (accept either order or the match nickname).'),
+ 'fischer spassky,spassky fischer,karpov kasparov,kasparov karpov,carlsen caruana,caruana carlsen,kasparov deep blue,deep blue kasparov',
+ 'carlsen anand,anand carlsen,kasparov short,short kasparov,kasparov anand,anand kasparov,kramnik kasparov,kasparov kramnik,kramnik topalov,topalov kramnik,carlsen karjakin,karjakin carlsen,carlsen nepomniachtchi,nepo carlsen,carlsen ding,ding carlsen,ding gukesh,gukesh ding,carlsen nakamura,nakamura carlsen,carlsen niemann,niemann carlsen,karpov korchnoi,korchnoi karpov,botvinnik tal,tal botvinnik',
+ 'fischer taimanov,fischer larsen,fischer petrosian,petrosian fischer,petrosian spassky,spassky petrosian,spassky korchnoi,korchnoi spassky,tal fischer,fischer tal,tal petrosian,petrosian tal,tal korchnoi,korchnoi tal,kasparov topalov,topalov kasparov,leko kramnik,kramnik leko,kramnik anand,anand kramnik,anand topalov,topalov anand,anand gelfand,gelfand anand,aronian carlsen,carlsen aronian',
+ 'nimzowitsch tarrasch,tarrasch nimzowitsch,tarrasch lasker,lasker tarrasch,pillsbury lasker,lasker pillsbury,marshall capablanca,capablanca marshall,rubinstein lasker,lasker rubinstein,rubinstein capablanca,capablanca rubinstein,reshevsky fine,fine reshevsky,reshevsky fischer,fischer reshevsky'),
+X('ch_woman','chess','Chess: Women players','Name a famous woman chess player.',BR2('real woman chess player of note (current or historical).'),
+ 'judit polgar,polgar,hou yifan,hou,susan polgar,sofia polgar,vera menchik,menchik',
+ 'alexandra kosteniuk,kosteniuk,anna muzychuk,muzychuk,mariya muzychuk,nana dzagnidze,dzagnidze,humpy koneru,koneru,harika dronavalli,dronavalli,ju wenjun,wenjun,lei tingjie,tingjie,xie jun,xie,zhu chen,chen zhu,nona gaprindashvili,gaprindashvili,maia chiburdanidze,chiburdanidze,nana ioseliani,ioseliani,pia cramling',
+ 'elisabeth bykova,bykova,olga rubtsova,rubtsova,lyudmila rudenko,rudenko,zsuzsa polgar,polgar zsuzsa,zsuzsa,ruth haring,haring,jana jackova,jackova,eva moser,moser,aleksandra goryachkina,goryachkina,kateryna lagno,lagno,katerina lagno,nino khurtsidze,khurtsidze,natalia pogonina,pogonina,tatiana kosintseva,kosintseva',
+ 'rowena bruce,elaine saunders,saunders,agnes stevenson,stevenson,edith holloway,holloway,mary rudge,rudge,fenny heemskerk,heemskerk,sonja graf,graf sonja,sonja graf stevenson,paula wolf kalmar,wolf kalmar'),
+];
+
+var MORE6=[
+X('ch_site','chess','Chess: Engines and sites','Name a chess engine, website or app.',BR2('real chess engine, website, app or training platform.'),
+ 'stockfish,chess com,chesscom,lichess,deep blue',
+ 'alphazero,leela,lc0,leela chess zero,komodo,houdini,fritz,chessbase,chess24,chess kid,chesskid,chess tempo,chesstempo,lichess org,chess base,chessable,chess puzzles,puzzle rush,chess24 com,playchess,fics,free internet chess server,icc,internet chess club,chess ninja',
+ 'rybka,shredder,junior,hiarcs,critter,fire,ethereal,berserk,rubi chess,rubichess,gull,toga,crafty,gnu chess,gnuchess,sjeng,arasan,chessmaster,chess titans,deep thought,deep fritz,deep junior,hydra,belle,hitech,cray blitz',
+ 'sargon,mephisto,novag,fidelity,chess challenger,electronic chess,saitek,millennium,excalibur,tasc,chess genius,the chess machine,the king,the king chess engine,schach,turk'),
+X('ch_title','chess','Chess: Titles and terms','Name a chess title or ranking term.',BR2('real chess title, rating term or tournament format (accept abbreviations such as GM or IM).'),
+ 'grandmaster,gm,international master,im,elo,fide',
+ 'fide master,fm,candidate master,cm,woman grandmaster,wgm,woman international master,wim,woman fide master,wfm,woman candidate master,wcm,rating,elo rating,fide rating,uscf,uscf rating,norm,gm norm,im norm,swiss,swiss system,round robin,blitz,rapid,bullet',
+ 'correspondence,correspondence chess,icgm,international correspondence grandmaster,senior international master,sim,arbiter,fide arbiter,international arbiter,ia,fide trainer,ft,fide instructor,fi,national master,nm,expert,class a,class b,class c,class d,class e,unrated,provisional,provisional rating,k factor',
+ 'fischer random,chess960,freestyle chess,freestyle,fischerandom,guess the elo,bongcloud,bongcloud opening,botez gambit,botez,speed chess,speed chess championship,pogchamps,chess boxing,chessboxing,3 check'),
+X('ch_end','chess','Chess: Endgames and mates','Name a chess endgame concept or checkmate pattern.',BR2('real chess endgame concept or checkmate pattern.'),
+ 'checkmate,fools mate,scholars mate,stalemate,opposition,zugzwang',
+ 'back rank mate,smothered mate,anastasias mate,arabian mate,boden mate,bodens mate,dovetail mate,epaulette mate,hook mate,legals mate,legal mate,lollis mate,morphys mate,opera mate,pillsburys mate,damianos mate,blackburne mate,blind swine mate,corner mate,cozio mate,david and goliath mate,greco mate,kill box mate,max lange mate,reti mate,suffocation mate',
+ 'saavedra,saavedra position,troitsky line,troitsky,kling and horwitz,kling horwitz,reti endgame study,reti study,reti maneuver,reti manoeuvre,reti,reti draw,rubinstein,rubinstein position,cochrane,cochrane position,mayet,mayet position,cochrane mate,gorilla,gorilla mate,anderssens mate,anderssen mate,balestra mate,carrera mate,carrera',
+ 'second rank,seventh rank,seventh rank rook,rook on the seventh,rook on the seventh rank,double rooks,doubled rooks,two rooks,tarrasch rule,tarrasch,rooks belong behind passed pawns,rooks behind passed pawns,passed pawn,passed pawns,outside passed pawn,connected passed pawns'),
+X('ch_country','chess','Chess: Countries','Name a country that has produced a chess world champion.',BR2('country of a chess world champion (undisputed, classical or FIDE world champion).'),
+ 'russia,soviet union,ussr,norway,india,usa,united states',
+ 'germany,austria,cuba,netherlands,holland,armenia,azerbaijan,ukraine,china,kazakhstan,bulgaria,latvia,estonia,georgia',
+ 'poland,hungary,czechoslovakia,czech republic,england,britain,great britain,uk,united kingdom,france,spain,italy,israel,iceland,denmark,sweden,finland',
+ ''),
+X('w_actor','wwe','WWE: Wrestlers turned actors','Name a pro wrestler who became an actor.',BR2('real pro wrestler who also became a film or TV actor.'),
+ 'the rock,dwayne johnson,john cena,dave bautista,batista,hulk hogan,hogan',
+ 'jesse ventura,roddy piper,rowdy roddy piper,andre the giant,andre,kane,glenn jacobs,the miz,mike mizanin,ronda rousey,rousey,stone cold steve austin,stone cold,austin,mick foley,chris jericho,jericho,trish stratus,stratus,kevin nash,nash,scott hall,sean waltman,x pac,xpac,edge',
+ 'tor johnson,gorgeous george,jackie fargo,yukon eric,haystacks calhoun,killer kowalski,bruno sammartino,jimmy snuka,tyrus,brodus clay,zeus,tiny lister,tiny zeus,zeus tiny lister,tiny lister zeus,bob holly,hardcore holly,al snow,rhyno,rikishi,jimmy uso,jey uso,roman reigns,joe anoai,reigns,the usos',
+ 'ox baker,bobby heenan,the brain,jimmy hart,the mouth of the south,lou albano,captain lou albano,freddie blassie,classy freddie blassie,gorilla monsoon,mean gene okerlund,mean gene,howard finkel,jim ross,good ol jr,good ol jim ross'),
+];
+
+BANK=BANK.concat(MORE4,MORE5,MORE6);
+BANK.forEach(function(q){['c','b','g','r','m'].forEach(function(k){if(q[k]){var o=[];q[k].forEach(function(t){t=norm(t);if(t&&o.indexOf(t)<0)o.push(t);});q[k]=o;}});});
 var byId={};BANK.forEach(function(q){byId[q.id]=q;});
 BANK.forEach(function(q){['c','b','g','r','m'].forEach(function(k){
   var out=[];(q[k]||[]).forEach(function(x){var n=norm(x);if(!n)return;out.push(n);if(/^(o|d|de|di|van|von|st|mc|mac|le|la) /.test(n))out.push(n.replace(' ',''));});
@@ -2007,7 +2182,8 @@ BANK.forEach(function(q){['c','b','g','r','m'].forEach(function(k){
 /* ---------- GEAR ICONS (static markup) ---------- */
 function gearSVG(idx,color,shot){
   var s='<svg viewBox="0 0 56 36" xmlns="http://www.w3.org/2000/svg">';
-  if(idx===4)s+='<path d="M6 30 Q16 24 24 22 T40 14" stroke="#9aa6b8" stroke-width="1.6" fill="none"/><rect x="3" y="28" width="7" height="3" rx="1" fill="#cfd6e2"/><circle cx="44" cy="13" r="9" fill="'+color+'"/><circle cx="41" cy="10" r="3" fill="rgba(255,255,255,.4)"/>';
+  if(idx===5)s+='<circle cx="28" cy="21" r="12" fill="'+color+'"/><path d="M20 12 Q28 -2 36 12" stroke="#d8d2ff" stroke-width="3" fill="none"/><circle cx="24" cy="17" r="3.5" fill="rgba(255,255,255,.35)"/>';
+  else if(idx===4)s+='<path d="M6 30 Q16 24 24 22 T40 14" stroke="#9aa6b8" stroke-width="1.6" fill="none"/><rect x="3" y="28" width="7" height="3" rx="1" fill="#cfd6e2"/><circle cx="44" cy="13" r="9" fill="'+color+'"/><circle cx="41" cy="10" r="3" fill="rgba(255,255,255,.4)"/>';
   else if(idx===3)s+='<line x1="4" y1="28" x2="46" y2="10" stroke="'+color+'" stroke-width="3" stroke-linecap="round"/><path d="M46 7 L54 8.5 L47 14 Z" fill="#fff"/><line x1="24" y1="20" x2="30" y2="17.6" stroke="#0b0f14" stroke-width="4"/>';
   else if(idx===2)s+='<ellipse cx="28" cy="18" rx="22" ry="7" fill="'+color+'"/><ellipse cx="28" cy="16" rx="14" ry="3.5" fill="rgba(255,255,255,.35)"/>';
   else if(idx===1)s+='<circle cx="28" cy="18" r="13" fill="'+color+'"/><path d="M16 14 Q28 22 40 14 M16 22 Q28 14 40 22" stroke="#7a4a10" stroke-width="2" fill="none"/><circle cx="23" cy="13" r="4" fill="rgba(255,255,255,.3)"/>';
@@ -2016,7 +2192,7 @@ function gearSVG(idx,color,shot){
   return s+'</svg>';
 }
 (function(){
-  var defs=[['Hammer throw',4,'var(--t5)','#ff4dd2','Tier 6. Mythic, historian-level pick. 10x multiplier, 1000 pts.'],['Javelin',3,'var(--t4)','#c6ff3d','Tier 5. Rare, sharp pick. 5x multiplier, 500 pts.'],['Discus',2,'var(--t3)','#4dd0ff','Tier 4. Uncommon, well backed. 2.5x, 250 pts.'],['Medicine ball',1,'var(--t2)','#ffb347','Tier 3. Valid, standard pick. Base 100 pts.'],['Heavy ball',0,'var(--t1)','#ff5a36','Tier 1-2. Ultra-chalk shot put 10 pts. Timeout bowling ball 0.']];
+  var defs=[['Hammer throw',4,'var(--t5)','#ff4dd2','Tier 6. Mythic, historian-level pick. 10x multiplier, 1000 pts.'],['Javelin',3,'var(--t4)','#c6ff3d','Tier 5. Rare, sharp pick. 5x multiplier, 500 pts.'],['Weight throw',5,'#9b8cff','#9b8cff','Tier 3. Unique-ish, valid, but not quite sharp. 1.7x multiplier, 170 pts.'],['Discus',2,'var(--t3)','#4dd0ff','Tier 4. Uncommon, well backed. 2.5x, 250 pts.'],['Medicine ball',1,'var(--t2)','#ffb347','Tier 3. Valid, standard pick. Base 100 pts.'],['Heavy ball',0,'var(--t1)','#ff5a36','Tier 1-2. Ultra-chalk shot put 10 pts. Timeout bowling ball 0.']];
   var h='';defs.forEach(function(d){h+='<div class="sc" style="--g:'+d[3]+'">'+gearSVG(d[1],d[3],false)+'<b style="color:'+d[3]+'">'+d[0]+'</b><small>'+d[4]+'</small></div>';});
   $('scale').innerHTML=h;
 })();
@@ -2075,7 +2251,11 @@ async function grade(q,raw){
   if(q.c.indexOf(n)>=0)return {valid:true,tier:1,note:'Correct, but it is the first pick every fan makes. Dead weight.',src:'local'};
   if(q.m&&q.m.indexOf(n)>=0)return {valid:true,tier:5,note:'Mythic pick. Only true historians of the sport reach for that one.',src:'local'};
   if(q.r.indexOf(n)>=0)return {valid:true,tier:4,note:'Deep cut, and it holds up. Very few fans reach for that one.',src:'local'};
-  if(q.g.indexOf(n)>=0)return {valid:true,tier:3,note:'Real pick with some depth behind it.',src:'local'};
+  var gi=q.g.indexOf(n);
+  if(gi>=0){
+    if(q.g.length>=4&&gi<Math.ceil(q.g.length*0.35))return {valid:true,tier:3,sub:'tw',note:'Unique-ish and valid, but plenty of fans know it. Not quite discus range.',src:'local'};
+    return {valid:true,tier:3,note:'Real pick with some depth behind it.',src:'local'};
+  }
   if(q.b.indexOf(n)>=0)return {valid:true,tier:2,note:'Valid, and a pick plenty of fans would find.',src:'local'};
   var fz=fuzzyHit(q,n);
   if(fz)return {valid:true,tier:fz,note:'Spelling was a bit off, but we know who you mean.',src:'local'};
@@ -2112,12 +2292,14 @@ function pickBank(seed,excludeDate,n){
   if(easyPool.length<3)easyPool=BANK.filter(function(q){return q.cat==='easy';});
   take(easyPool,3);
   take(pool.filter(function(q){return q.cat==='cred';}),1);
-  take(pool.filter(function(q){return q.cat==='cross';}),1);
+  var before=chosen.length;
+  if(r()<0.65)take(pool.filter(function(q){return q.cat==='story'||q.id==='x_rival'||q.id==='x_comeback'||q.id==='x_comeback2'||q.id==='x_moment';}),1);
+  if(chosen.length===before)take(pool.filter(function(q){return q.cat==='cross';}),1);
   if(r()<0.15)take(pool.filter(function(q){return q.cat==='chess'||q.cat==='wwe';}),1);
   take(pool.filter(function(q){return q.broad;}),1);
   take(pool.filter(function(q){return q.deep&&!q.broad&&!q.cat;}),1);
   take(pool.filter(function(q){return q.broad;}),n);
-  take(pool.filter(function(q){return q.cat&&q.cat!=='cred'&&q.cat!=='chess'&&q.cat!=='wwe'&&q.cat!=='easy';}),n);
+  take(pool.filter(function(q){return q.cat&&q.cat!=='cred'&&q.cat!=='chess'&&q.cat!=='wwe'&&q.cat!=='easy'&&q.cat!=='story';}),n);
   take(pool.filter(function(q){return q.deep&&!q.broad&&!q.cat;}),n);
   take(pool.filter(function(q){return !q.deep;}),n);
   shuffle(pool,r).forEach(function(q){if(chosen.length<n&&chosen.indexOf(q.id)<0)chosen.push(q.id);});
@@ -2137,14 +2319,16 @@ var TOPICS=[
  {k:'cmb',t:'Combat sports',re:/boxing|combat|mma|ufc/i},
  {k:'oly',t:'Olympics and athletics',re:/olympic|athletics|swimming|gymnastics/i},
  {k:'wwe',t:'WWE and wrestling',re:/wwe|wrestl/i},
+ {k:'chess',t:'Chess',re:/chess/i},
+ {k:'story',t:'Rivalries and comebacks',idre:/^(rv_|cb_|w_rival|ch_rival|x_rival|x_comeback|x_moment)/},
  {k:'oth',t:'Other sports',re:/rugby|cycling|sumo|judo|snooker|darts|curling|volleyball|table tennis|esports|racket|winter|water sports|court sports|field sports|team sports|individual sports/i}
 ];
 function topicOf(k){for(var i=0;i<TOPICS.length;i++)if(TOPICS[i].k===k)return TOPICS[i];return null;}
 function pickTopic(seed,key,n){
   var t=topicOf(key);
-  if(!t||!t.re)return pickBank(seed,null,n);
+  if(!t||(!t.re&&!t.idre))return pickBank(seed,null,n);
   var r=rng(hash(seed)),seen=seenTexts(null);
-  var all=BANK.filter(function(q){return t.re.test(q.sport)&&q.cat!=='cross';});
+  var all=BANK.filter(function(q){return t.idre?t.idre.test(q.id):(t.re.test(q.sport)&&q.cat!=='cross');});
   var fresh=all.filter(function(q){return !seen[q.text];});
   var pool=fresh.length>=n?fresh:all;
   var chosen=shuffle(pool,r).slice(0,n).map(function(q){return q.id;});
@@ -2303,7 +2487,7 @@ function conclude(hit,failNote){
   if(!slate.length||!slate[idx])return;
   locked=true;$('ansIn').disabled=true;$('goBtn').disabled=true;$('passBtn').disabled=true;
   var q=slate[idx],key,raw,note;
-  if(hit){key=hit.g.tier===1?'chalk':'t'+hit.g.tier;raw=hit.raw;note=hit.g.note;}
+  if(hit){key=hit.g.sub||(hit.g.tier===1?'chalk':'t'+hit.g.tier);raw=hit.raw;note=hit.g.note;}
   else{key='inv';raw='(no answer)';note=failNote;}
   var T=TIERS[key];
   var dist=Math.round((T.range[0]+Math.random()*(T.range[1]-T.range[0]))*10)/10;
@@ -2312,7 +2496,7 @@ function conclude(hit,failNote){
   throwGear(T,dist,function(){
     var tp=results.reduce(function(a,r){return a+r.pts;},0),td=results.reduce(function(a,r){return a+r.dist;},0);
     countTo(tp);$('totDist').textContent=td.toFixed(1)+' m';$('totPct').textContent='';
-    $('pip'+idx).className='pip t'+T.tier;
+    $('pip'+idx).className='pip '+(T.cls||('t'+T.tier));
     showReadout(res);
   });
 }
@@ -2377,8 +2561,8 @@ function finish(){
     });
     B.appendChild(tr);
   });
-  var code={inv:'X',chalk:'S',t2:'M',t3:'D',t4:'J',t5:'H'};
-  $('shareTxt').value='APEX-9 '+(mode==='daily'?'Daily '+today:('Bonus'+(bonusLabel?' '+bonusLabel:'')))+'\n'+results.map(function(r){return code[r.key];}).join(' ')+'\n'+tp+' pts | '+td.toFixed(1)+' m | '+rk[0]+'\nX=bowling ball S=shot put M=medicine ball D=discus J=javelin';
+  var code={inv:'X',chalk:'S',t2:'M',tw:'W',t3:'D',t4:'J',t5:'H'};
+  $('shareTxt').value='APEX-9 '+(mode==='daily'?'Daily '+today:('Bonus'+(bonusLabel?' '+bonusLabel:'')))+'\n'+results.map(function(r){return code[r.key];}).join(' ')+'\n'+tp+' pts | '+td.toFixed(1)+' m | '+rk[0]+'\nX=bowling ball S=shot put M=medicine ball W=weight throw D=discus J=javelin';
   if(mode==='daily'){store.done[today]=(store.done[today]&&store.done[today].pts>tp)?store.done[today]:{pts:tp,dist:td};save();postScore(tp,td).then(updateMyRank);}
   updateMyRank();updateIntro();
 }
@@ -2650,7 +2834,7 @@ function drawGear(T,x,y,ang,landed,shot){
   var gy=groundY();
   // shadow
   var sh=Math.max(0,1-(gy-y)/160);
-  ctx.save();ctx.globalAlpha=.35*sh+.1;ctx.fillStyle='#000';ctx.beginPath();ctx.ellipse(x,gy+4,T.idx>=3?18:9,2.5,0,0,7);ctx.fill();ctx.restore();
+  ctx.save();ctx.globalAlpha=.35*sh+.1;ctx.fillStyle='#000';ctx.beginPath();ctx.ellipse(x,gy+4,(T.idx===3||T.idx===4)?18:9,2.5,0,0,7);ctx.fill();ctx.restore();
   ctx.save();ctx.translate(x,y);
   var i=T.idx;
   if(i===4){
@@ -2664,6 +2848,10 @@ function drawGear(T,x,y,ang,landed,shot){
     ctx.strokeStyle=jg;ctx.lineWidth=3;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(-28,0);ctx.lineTo(16,0);ctx.stroke();
     ctx.strokeStyle='#222';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(-4,0);ctx.lineTo(3,0);ctx.stroke();
     ctx.fillStyle='#f4f8ff';ctx.beginPath();ctx.moveTo(15,-3);ctx.lineTo(25,0);ctx.lineTo(15,3);ctx.closePath();ctx.fill();
+  }else if(i===5){
+    var ky=landed?-8:0;
+    ctx.fillStyle=ballGrad(0,ky,8,'#9b8cff');ctx.beginPath();ctx.arc(0,ky,8,0,7);ctx.fill();
+    ctx.strokeStyle='#d8d2ff';ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,ky-8,5,Math.PI,0);ctx.stroke();
   }else if(i===2){
     ctx.rotate(landed?0:Math.sin(ang*2)*.5);
     var ry=landed?2.6:4.5;
@@ -2801,7 +2989,7 @@ function stepLive(ts){
   }
 }
 function throwGear(T,dist,done){
-  var key=T.name==='Shot put'?'chalk':(T.tier===1?'inv':'t'+T.tier);
+  var key=T.k||(T.name==='Shot put'?'chalk':(T.tier===1?'inv':'t'+T.tier));
   if(reduce){
     markers.push({T:T,dist:dist,key:key,ang:T.idx===3?0.9:0});athlete.a=-0.2;draw();done();return;
   }

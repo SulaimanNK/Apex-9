@@ -2,9 +2,9 @@
 import { createHash } from "node:crypto";
 
 export const COOLDOWN_MS = 6 * 60 * 60 * 1000;
-export const TIER_PTS = { inv: 0, chalk: 10, t2: 100, t3: 250, t4: 500, t5: 1000 };
+export const TIER_PTS = { inv: 0, chalk: 10, t2: 100, tw: 170, t3: 250, t4: 500, t5: 1000 };
 export const TIER_DIST = {
-  inv: [0.5, 2], chalk: [1, 3], t2: [22, 38], t3: [55, 72], t4: [82, 98], t5: [101, 110],
+  inv: [0.5, 2], chalk: [1, 3], t2: [22, 38], tw: [40, 52], t3: [55, 72], t4: [82, 98], t5: [101, 110],
 };
 
 let memStore = null;
