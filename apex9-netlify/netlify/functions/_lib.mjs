@@ -49,7 +49,7 @@ export function clientIp(req, context) {
     (req.headers.get("x-forwarded-for") || "").split(",")[0].trim() || "unknown";
 }
 
-const BAD = ["fuck", "shit", "cunt", "nigg", "faggot", "rape", "nazi", "hitler", "bitch", "whore", "slut", "pussy", "retard", "penis", "vagina", "porn", "nude", "boob", "asshole", "bastard", "wank", "twat", "pedo", "molest", "suicide", "nigr", "chink", "tranny", "jizz", "negro", "spick", "fuk", "fck"];
+const BAD = ["fuck", "shit", "cunt", "nigg", "faggot", "rape", "nazi", "hitler", "bitch", "whore", "slut", "pussy", "retard", "penis", "vagina", "porn", "nude", "boob", "asshole", "bastard", "wank", "twat", "pedo", "molest", "suicide", "nigr", "chink", "tranny", "jizz", "negro", "spick", "fuk", "fck", "bellyroll", "bellyfat", "fatass", "fatso"];
 const BAD_WORD = ["fag", "dick", "cock", "cum", "anal", "sex", "hoe", "coon", "kill", "damn", "tits", "thot", "kys", "stfu", "dik", "cok", "sht", "kkk", "milf", "isis", "kike", "spic", "dyke", "ass", "arse", "rapist", "bich"];
 const deleet = (n) => String(n || "").toLowerCase().replace(/0/g, "o").replace(/[1!|]/g, "i").replace(/3/g, "e").replace(/[4@]/g, "a").replace(/[5$]/g, "s").replace(/7/g, "t").replace(/8/g, "b");
 export function isBadNick(n) {
