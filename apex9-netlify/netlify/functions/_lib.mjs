@@ -49,13 +49,29 @@ export function clientIp(req, context) {
     (req.headers.get("x-forwarded-for") || "").split(",")[0].trim() || "unknown";
 }
 
-const BAD = ["fuck", "shit", "cunt", "nigg", "fag", "rape", "nazi", "hitler", "bitch", "whore", "slut", "dick", "cock", "pussy", "retard"];
+const BAD = ["fuck", "shit", "cunt", "nigg", "faggot", "rape", "nazi", "hitler", "bitch", "whore", "slut", "pussy", "retard", "penis", "vagina", "porn", "nude", "boob", "asshole", "bastard", "wank", "twat", "pedo", "molest", "suicide", "nigr", "chink", "tranny", "jizz", "negro", "spick", "fuk", "fck"];
+const BAD_WORD = ["fag", "dick", "cock", "cum", "anal", "sex", "hoe", "coon", "kill", "damn", "tits", "thot", "kys", "stfu", "dik", "cok", "sht", "kkk", "milf", "isis", "kike", "spic", "dyke", "ass", "arse", "rapist", "bich"];
+const deleet = (n) => String(n || "").toLowerCase().replace(/0/g, "o").replace(/[1!|]/g, "i").replace(/3/g, "e").replace(/[4@]/g, "a").replace(/[5$]/g, "s").replace(/7/g, "t").replace(/8/g, "b");
+export function isBadNick(n) {
+  const leet = deleet(n);
+  const flat = leet.replace(/[^a-z]/g, "");
+  const squeezed = flat.replace(/(.)\1+/g, "$1");
+  if (BAD.some((b) => flat.includes(b) || squeezed.includes(b.replace(/(.)\1+/g, "$1")))) return true;
+  const words = leet.split(/[^a-z]+/).filter(Boolean);
+  const spaced = leet.replace(/[^a-z ]/g, "").split(" ").filter(Boolean);
+  if (spaced.length > 1 && spaced.every((w) => w.length <= 2) && BAD_WORD.concat(BAD).some((b) => spaced.join("") === b)) return true;
+  return words.some((w) => BAD_WORD.includes(w) || BAD_WORD.includes(w.replace(/(.)\1+/g, "$1")));
+}
+export function anonName(seed) {
+  return "Anonymous" + (parseInt(hash(String(seed || "x"), 8), 16) % 9000 + 1000);
+}
+export function maskNick(n) {
+  return isBadNick(n) ? anonName(n) : n;
+}
 export function cleanNick(raw) {
   const n = String(raw || "").normalize("NFKC").replace(/[^\p{L}\p{N} _.\-]/gu, "").replace(/\s+/g, " ").trim().slice(0, 16);
   if (n.length < 2) return null;
-  const flat = n.toLowerCase().replace(/[^a-z]/g, "");
-  if (BAD.some((b) => flat.includes(b))) return null;
-  return n;
+  return maskNick(n);
 }
 
 export function validDay(day) {

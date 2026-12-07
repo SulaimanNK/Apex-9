@@ -2716,7 +2716,20 @@ $('tabAll').addEventListener('click',function(){lbTab='all';$('tabAll').classLis
 /* nickname UI */
 function nickMsg(t,bad){var e=$('nickMsg');e.textContent=t||'';e.classList.toggle('bad',!!bad);}
 function syncNickUI(){var n=getNick();$('nickIn').value=n;$('nickWrap').classList.toggle('set',!!n);$('nickShow').textContent=n;}
-function cleanNickClient(v){return String(v||'').replace(/[^\p{L}\p{N} _.\-]/gu,'').replace(/\s+/g,' ').trim().slice(0,16);}
+const BAD = ["fuck", "shit", "cunt", "nigg", "faggot", "rape", "nazi", "hitler", "bitch", "whore", "slut", "pussy", "retard", "penis", "vagina", "porn", "nude", "boob", "asshole", "bastard", "wank", "twat", "pedo", "molest", "suicide", "nigr", "chink", "tranny", "jizz", "negro", "spick", "fuk", "fck"];
+const BAD_WORD = ["fag", "dick", "cock", "cum", "anal", "sex", "hoe", "coon", "kill", "damn", "tits", "thot", "kys", "stfu", "dik", "cok", "sht", "kkk", "milf", "isis", "kike", "spic", "dyke", "ass", "arse", "rapist", "bich"];
+const deleet = (n) => String(n || "").toLowerCase().replace(/0/g, "o").replace(/[1!|]/g, "i").replace(/3/g, "e").replace(/[4@]/g, "a").replace(/[5$]/g, "s").replace(/7/g, "t").replace(/8/g, "b");
+function isBadNick(n) {
+  const leet = deleet(n);
+  const flat = leet.replace(/[^a-z]/g, "");
+  const squeezed = flat.replace(/(.)\1+/g, "$1");
+  if (BAD.some((b) => flat.includes(b) || squeezed.includes(b.replace(/(.)\1+/g, "$1")))) return true;
+  const words = leet.split(/[^a-z]+/).filter(Boolean);
+  const spaced = leet.replace(/[^a-z ]/g, "").split(" ").filter(Boolean);
+  if (spaced.length > 1 && spaced.every((w) => w.length <= 2) && BAD_WORD.concat(BAD).some((b) => spaced.join("") === b)) return true;
+  return words.some((w) => BAD_WORD.includes(w) || BAD_WORD.includes(w.replace(/(.)\1+/g, "$1")));
+}
+function cleanNickClient(v){var n=String(v||'').replace(/[^\p{L}\p{N} _.\-]/gu,'').replace(/\s+/g,' ').trim().slice(0,16);if(n.length>=2&&isBadNick(n)){var h=hash(n);return 'Anonymous'+(h%9000+1000);}return n;}
 $('nickSave').addEventListener('click',function(){var n=cleanNickClient($('nickIn').value);if(n.length<2){nickMsg('Pick 2 to 16 letters or numbers.',true);return;}setNick(n);syncNickUI();nickMsg('Saved. Your name goes on the board when you finish a ranked run.');});
 $('nickEdit').addEventListener('click',function(){$('nickWrap').classList.remove('set');$('nickIn').focus();});
 $('nickIn').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();$('nickSave').click();}});
