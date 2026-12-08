@@ -3122,7 +3122,7 @@ function drawStory(){
   c.fillStyle='#c6ff3d';c.fillText(tt,cx,996);
   c.font='500 34px '+F;c.fillStyle='#8ea0b4';c.fillText(td.toFixed(1)+' m total flight',cx,1070);
   // streak badge
-  if(st>0){var sl=st+' day streak';var sw;c.font='800 44px '+F;sw=c.measureText(sl).width+150;
+  if(st>=2){var sl=st+' day streak';var sw;c.font='800 44px '+F;sw=c.measureText(sl).width+150;
     rr(c,cx-sw/2,1100,sw,86,43);var sg=c.createLinearGradient(cx-sw/2,0,cx+sw/2,0);sg.addColorStop(0,'rgba(255,120,40,.30)');sg.addColorStop(1,'rgba(255,179,71,.18)');c.fillStyle=sg;c.fill();c.lineWidth=3;c.strokeStyle='rgba(255,179,71,.7)';c.stroke();
     c.fillStyle='#ffd08a';c.fillText('🔥 '+sl,cx,1161);}
   // six throw chips, 3x2
@@ -3201,7 +3201,7 @@ function calcStreak(){
   return n;
 }
 function updateIntro(){
-  try{var sc=$('streakChip'),st=calcStreak();if(st>0){sc.textContent='\uD83D\uDD25 '+st+'-day streak';sc.classList.remove('hide');}else sc.classList.add('hide');}catch(e){}
+  try{var sc=$('streakChip'),st=calcStreak();if(st>=2){sc.textContent='\uD83D\uDD25 '+st+'-day streak';sc.classList.remove('hide');}else sc.classList.add('hide');}catch(e){}
   var n=$('doneNote'),d=store.done[today],lb=$('lockBox'),rem=lockRemaining(),btn=$('startDaily');
   if(rem>0){
     lb.classList.remove('hide');lb.innerHTML='';
@@ -3274,7 +3274,7 @@ function initBoard(){pullBoard();setInterval(function(){if(!document.hidden||not
 function bestOf(r){return Math.max(r.best||0,r.dayPts||0);}
 function ymd(d){return d.toISOString().slice(0,10);}
 function effStreak(r){
-  var s=r.streak||0;if(!s)return (r.runs>0||r.best>0)?1:0;
+  var s=r.streak||(r.days>=2?r.days:0);if(!s)return 0;
   var t=new Date(today+'T12:00:00Z');if(isNaN(t))return s;var y=new Date(t);y.setUTCDate(y.getUTCDate()-1);
   return (r.day===today||r.day===ymd(y))?s:0;
 }
@@ -3332,7 +3332,7 @@ async function renderLB(){
     if(lbTab==='today'&&effStreak(r)>=2){var fl=document.createElement('small');fl.className='fl';fl.textContent=effStreak(r)+'\uD83D\uDD25';nm.appendChild(fl);}
     if(r.id===myPub){var you=document.createElement('small');you.textContent='you';nm.appendChild(you);}
     var pt=document.createElement('div');pt.className='pt';pt.textContent=String(lbTab==='today'?(r.dayPts||0):bestOf(r));
-    var ds=document.createElement('div');ds.className='ds';ds.textContent=lbTab==='today'?((r.dayDist||0).toFixed(1)+' m'):(effStreak(r)>0?effStreak(r)+'\uD83D\uDD25':'-');
+    var ds=document.createElement('div');ds.className='ds';ds.textContent=lbTab==='today'?((r.dayDist||0).toFixed(1)+' m'):(effStreak(r)>=2?effStreak(r)+'\uD83D\uDD25':'-');
     row.appendChild(rk);row.appendChild(nm);row.appendChild(pt);row.appendChild(ds);body.appendChild(row);
   });
   updateMyRank();

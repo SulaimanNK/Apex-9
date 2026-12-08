@@ -32,7 +32,8 @@ export default async (req) => {
   const same = prev.day === b.day;
   const better = !same || pts > (prev.dayPts || 0) || (pts === (prev.dayPts || 0) && dd > (prev.dayDist || 0));
   const dayBefore = (day) => { const t = new Date(day + "T12:00:00Z"); t.setUTCDate(t.getUTCDate() - 1); return t.toISOString().slice(0, 10); };
-  const streak = same ? prev.streak || 1 : prev.day && prev.day === dayBefore(b.day) ? (prev.streak || 1) + 1 : 1;
+  const prevStreak = prev.streak || prev.days || 1;
+  const streak = same ? prevStreak : prev.day && prev.day === dayBefore(b.day) ? prevStreak + 1 : 1;
   const row = {
     id: dev,
     name: rec.name,
