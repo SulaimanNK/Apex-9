@@ -3098,60 +3098,56 @@ var SITE_URL='apex-9.netlify.app';
 function rr(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath();}
 function drawStory(){
   var cv=$('storyCv'),c=cv.getContext('2d'),W=1080,H=1920,F='system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif';
-  var tp=results.reduce(function(a,r){return a+r.pts;},0),td=results.reduce(function(a,r){return a+r.dist;},0),rk=rankFor(tp);
-  var st=calcStreak(),A=null;try{A=myAllTime();}catch(e){}
+  var tp=results.reduce(function(a,r){return a+r.pts;},0),rk=rankFor(tp);
+  var st=calcStreak(),A=null,D=null;try{A=myAllTime();D=myTodayRank();}catch(e){}
   c.clearRect(0,0,W,H);c.textAlign='center';c.textBaseline='alphabetic';
   var g=c.createLinearGradient(0,0,W,H);g.addColorStop(0,'#0d1626');g.addColorStop(.55,'#080d17');g.addColorStop(1,'#10070b');c.fillStyle=g;c.fillRect(0,0,W,H);
   function blob(x,y,r,col){var b=c.createRadialGradient(x,y,0,x,y,r);b.addColorStop(0,col);b.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=b;c.fillRect(0,0,W,H);}
   blob(120,200,900,'rgba(198,255,61,.22)');blob(980,760,760,'rgba(120,90,255,.20)');blob(160,1500,820,'rgba(255,90,54,.16)');blob(960,1850,700,'rgba(255,179,71,.16)');
   c.fillStyle='rgba(255,255,255,.045)';for(var gx=40;gx<W;gx+=54)for(var gy=40;gy<H;gy+=54){c.beginPath();c.arc(gx,gy,2,0,7);c.fill();}
   var vg=c.createRadialGradient(W/2,H/2,H*.35,W/2,H/2,H*.8);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,.55)');c.fillStyle=vg;c.fillRect(0,0,W,H);
-  // wordmark
-  c.font='900 118px '+F;var lg=c.createLinearGradient(330,0,750,0);lg.addColorStop(0,'#ffffff');lg.addColorStop(1,'#c6ff3d');c.fillStyle=lg;c.shadowColor='rgba(198,255,61,.55)';c.shadowBlur=36;c.fillText('APEX-9',W/2,330);c.shadowBlur=0;
-  c.font='700 30px '+F;c.fillStyle='#8ea0b4';var dt='DAILY RARITY SLATE  ·  '+today;c.fillText(dt.split('').join(String.fromCharCode(8202)),W/2,384);
-  // score ring
-  var cx=W/2,cy=640,R=205;
-  c.lineWidth=16;c.strokeStyle='rgba(255,255,255,.08)';c.beginPath();c.arc(cx,cy,R,0,Math.PI*2);c.stroke();
-  var frac=Math.max(.04,Math.min(1,tp/3000));var rg=c.createLinearGradient(cx-R,cy-R,cx+R,cy+R);rg.addColorStop(0,'#c6ff3d');rg.addColorStop(1,'#ffb347');
-  c.strokeStyle=rg;c.lineCap='round';c.shadowColor='rgba(198,255,61,.6)';c.shadowBlur=30;c.beginPath();c.arc(cx,cy,R,-Math.PI/2,-Math.PI/2+Math.PI*2*frac);c.stroke();c.shadowBlur=0;c.lineCap='butt';
-  c.font='800 52px '+F;c.fillStyle='#8ea0b4';c.fillText('SCORE',cx,cy-74);
-  c.font='900 190px '+F;c.fillStyle='#fff';c.shadowColor='rgba(198,255,61,.5)';c.shadowBlur=40;c.fillText(String(tp),cx,cy+82);c.shadowBlur=0;
-  // rank title pill
-  var tt=rk[0].toUpperCase();c.font='800 50px '+F;var tw=c.measureText(tt).width+90;
-  rr(c,cx-tw/2,930,tw,92,46);c.fillStyle='rgba(198,255,61,.12)';c.fill();c.lineWidth=3;c.strokeStyle='rgba(198,255,61,.55)';c.stroke();
-  c.fillStyle='#c6ff3d';c.fillText(tt,cx,996);
-  c.font='500 34px '+F;c.fillStyle='#8ea0b4';c.fillText(td.toFixed(1)+' m total flight',cx,1070);
-  // streak badge
-  if(st>=2){var sl=st+' day streak';var sw;c.font='800 44px '+F;sw=c.measureText(sl).width+150;
-    rr(c,cx-sw/2,1100,sw,86,43);var sg=c.createLinearGradient(cx-sw/2,0,cx+sw/2,0);sg.addColorStop(0,'rgba(255,120,40,.30)');sg.addColorStop(1,'rgba(255,179,71,.18)');c.fillStyle=sg;c.fill();c.lineWidth=3;c.strokeStyle='rgba(255,179,71,.7)';c.stroke();
-    c.fillStyle='#ffd08a';c.fillText('🔥 '+sl,cx,1161);}
-  // six throw chips, 3x2
-  var cw=300,ch=118,gap=24,x0=(W-(cw*3+gap*2))/2,y0=1230;
-  results.forEach(function(r,i){
-    var x=x0+(i%3)*(cw+gap),y=y0+Math.floor(i/3)*(ch+gap);
-    rr(c,x,y,cw,ch,28);c.fillStyle='rgba(255,255,255,.06)';c.fill();c.lineWidth=3;c.strokeStyle=r.T.color+'99';c.stroke();
-    c.beginPath();c.arc(x+44,y+ch/2,17,0,7);c.fillStyle=r.T.color;c.shadowColor=r.T.color;c.shadowBlur=22;c.fill();c.shadowBlur=0;
-    c.textAlign='left';c.font='700 32px '+F;c.fillStyle='#fff';c.fillText(r.T.name.replace(/ throw$/i,''),x+76,y+54);
-    c.font='800 36px '+F;c.fillStyle=r.T.color;c.fillText(String(r.pts),x+76,y+94);
-    c.textAlign='center';
+  var cx=W/2;
+  c.font='900 118px '+F;var lg=c.createLinearGradient(330,0,750,0);lg.addColorStop(0,'#ffffff');lg.addColorStop(1,'#c6ff3d');c.fillStyle=lg;c.shadowColor='rgba(198,255,61,.55)';c.shadowBlur=36;c.fillText('APEX-9',cx,330);c.shadowBlur=0;
+  c.font='700 30px '+F;c.fillStyle='#8ea0b4';c.fillText(('DAILY RARITY SLATE  ·  '+today).split('').join(String.fromCharCode(8202)),cx,384);
+  // score
+  c.font='800 46px '+F;c.fillStyle='#8ea0b4';c.fillText('YOUR SCORE',cx,520);
+  c.font='900 250px '+F;c.fillStyle='#fff';c.shadowColor='rgba(198,255,61,.55)';c.shadowBlur=50;c.fillText(String(tp),cx,740);c.shadowBlur=0;
+  var tt=rk[0].toUpperCase();c.font='800 48px '+F;var tw=c.measureText(tt).width+90;
+  rr(c,cx-tw/2,790,tw,90,45);c.fillStyle='rgba(198,255,61,.12)';c.fill();c.lineWidth=3;c.strokeStyle='rgba(198,255,61,.55)';c.stroke();
+  c.fillStyle='#c6ff3d';c.fillText(tt,cx,853);
+  var y=930;
+  if(st>=2){var sl=st+' day streak';c.font='800 42px '+F;var sw=c.measureText(sl).width+140;
+    rr(c,cx-sw/2,y,sw,80,40);var sg=c.createLinearGradient(cx-sw/2,0,cx+sw/2,0);sg.addColorStop(0,'rgba(255,120,40,.30)');sg.addColorStop(1,'rgba(255,179,71,.18)');c.fillStyle=sg;c.fill();c.lineWidth=3;c.strokeStyle='rgba(255,179,71,.7)';c.stroke();
+    c.fillStyle='#ffd08a';c.fillText('🔥 '+sl,cx,y+56);y+=110;}
+  // three stat cards
+  var cards=[
+    ['DAILY RANK',D?'#'+D.rank:'-',D?'of '+D.of+' today':'posting...'],
+    ['ALL-TIME RANK',A?'#'+A.rank:'-',A?'of '+A.of+' players':'posting...'],
+    ['PERCENTILE',A?'Top '+A.top+'%':'-',A?'beats '+A.beat+'% of players':'posting...']
+  ];
+  var cw=300,ch=250,gap=24,x0=(W-(cw*3+gap*2))/2,cy0=y+30;
+  cards.forEach(function(k,i){
+    var x=x0+i*(cw+gap);
+    rr(c,x,cy0,cw,ch,36);c.fillStyle='rgba(255,255,255,.06)';c.fill();c.lineWidth=3;c.strokeStyle=i===2?'rgba(198,255,61,.6)':'rgba(255,255,255,.16)';c.stroke();
+    c.font='700 25px '+F;c.fillStyle='#8ea0b4';c.fillText(k[0],x+cw/2,cy0+62);
+    c.font='900 '+(k[1].length>5?'58':'76')+'px '+F;c.fillStyle=i===2?'#c6ff3d':'#fff';if(i===2){c.shadowColor='rgba(198,255,61,.5)';c.shadowBlur=24;}c.fillText(k[1],x+cw/2,cy0+148);c.shadowBlur=0;
+    c.font='600 26px '+F;c.fillStyle='#8ea0b4';c.fillText(k[2],x+cw/2,cy0+208);
   });
-  // all-time rank + mini graph
-  var gy0=1550;
+  // distribution graph
+  var gy0=cy0+ch+40;
   if(A){
-    rr(c,90,gy0,W-180,150,34);c.fillStyle='rgba(255,255,255,.05)';c.fill();c.lineWidth=2;c.strokeStyle='rgba(255,255,255,.14)';c.stroke();
-    c.textAlign='left';c.font='700 26px '+F;c.fillStyle='#8ea0b4';c.fillText('ALL-TIME RANK',130,gy0+52);
-    c.font='900 62px '+F;var rw=c.measureText('#'+A.rank).width;c.fillStyle='#fff';c.fillText('#'+A.rank,130,gy0+118);
-    c.font='800 34px '+F;c.fillStyle='#c6ff3d';c.fillText('Top '+A.top+'%',130+rw+24,gy0+118);
-    var bx=520,bw=40,bgp=12,bh=96,mxv=Math.max.apply(null,A.bk);
-    A.bk.forEach(function(n,i){var h=Math.max(14,Math.round(n/mxv*bh)),x=bx+i*(bw+bgp),y=gy0+128-h;rr(c,x,y,bw,h,Math.min(8,h/2));
-      if(i===A.mk){c.fillStyle='#c6ff3d';c.shadowColor='#c6ff3d';c.shadowBlur=22;}else{c.fillStyle='rgba(255,255,255,.22)';}
-      c.fill();c.shadowBlur=0;});
-    c.textAlign='center';
+    rr(c,90,gy0,W-180,250,36);c.fillStyle='rgba(255,255,255,.05)';c.fill();c.lineWidth=2;c.strokeStyle='rgba(255,255,255,.14)';c.stroke();
+    c.font='700 24px '+F;c.fillStyle='#8ea0b4';c.fillText('WHERE YOU LAND ON THE ALL-TIME BOARD',cx,gy0+52);
+    var nb=A.bk.length,bw=64,bgp=18,tot=nb*bw+(nb-1)*bgp,bx=(W-tot)/2,bh=120,base=gy0+210,mxv=Math.max.apply(null,A.bk);
+    A.bk.forEach(function(n,i){var h=Math.max(14,Math.round(n/mxv*bh)),x=bx+i*(bw+bgp),yy=base-h;rr(c,x,yy,bw,h,Math.min(10,h/2));
+      if(i===A.mk){c.fillStyle='#c6ff3d';c.shadowColor='#c6ff3d';c.shadowBlur=24;}else c.fillStyle='rgba(255,255,255,.22)';
+      c.fill();c.shadowBlur=0;
+      if(i===A.mk){c.font='800 22px '+F;c.fillStyle='#c6ff3d';c.fillText('YOU',x+bw/2,yy-10);}});
   }
-  // footer: call to action + link (kept inside story safe zone)
-  c.font='600 40px '+F;c.fillStyle='#eaf1f8';c.fillText('Name a pick nobody else would.',W/2,1768);
+  c.textAlign='center';
+  c.font='600 40px '+F;c.fillStyle='#eaf1f8';c.fillText('Name a pick nobody else would.',cx,1768);
   rr(c,240,1796,600,92,46);var bg2=c.createLinearGradient(240,0,840,0);bg2.addColorStop(0,'#c6ff3d');bg2.addColorStop(1,'#e8ff8f');c.fillStyle=bg2;c.shadowColor='rgba(198,255,61,.5)';c.shadowBlur=30;c.fill();c.shadowBlur=0;
-  c.font='800 42px '+F;c.fillStyle='#0b1220';c.fillText(SITE_URL,W/2,1859);
+  c.font='800 42px '+F;c.fillStyle='#0b1220';c.fillText(SITE_URL,cx,1859);
 }
 function storyBlob(cb){try{$('storyCv').toBlob(function(b){cb(b);},'image/png');}catch(e){cb(null);}}
 function openStory(){drawStory();$('storyMsg').textContent='';$('storyOv').classList.remove('hide');}
